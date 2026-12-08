@@ -64,6 +64,9 @@ type synchronizedSpeaker struct {
 	xiaomi  *xiaomi.Manager
 	outputs *cast.Manager
 	log     *slog.Logger
+	// mirror is off unless mirror_homepods is set: a speaker played on its own
+	// must not start every enabled HomePod. Groups name their outputs instead.
+	mirror bool
 }
 
 func (s synchronizedSpeaker) PlayStatus(ctx context.Context, id string) (xiaomi.PlayStatus, error) {
@@ -71,7 +74,7 @@ func (s synchronizedSpeaker) PlayStatus(ctx context.Context, id string) (xiaomi.
 }
 func (s synchronizedSpeaker) PlayerOp(ctx context.Context, id, action string) error {
 	err := s.xiaomi.PlayerOp(ctx, id, action)
-	if !takeover.MirroringSuppressed(ctx) && (action == "play" || action == "pause" || action == "stop") {
+	if s.mirror && !takeover.MirroringSuppressed(ctx) && (action == "play" || action == "pause" || action == "stop") {
 		c, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
 		if mirrorErr := s.outputs.MirrorControl(c, action); mirrorErr != nil {
@@ -84,7 +87,7 @@ func (s synchronizedSpeaker) SetVolume(ctx context.Context, id string, volume in
 	return s.xiaomi.SetVolume(ctx, id, volume)
 }
 func (s synchronizedSpeaker) PlayURL(ctx context.Context, id, hardware, rawURL string) error {
-	if takeover.MirroringSuppressed(ctx) {
+	if !s.mirror || takeover.MirroringSuppressed(ctx) {
 		return s.xiaomi.PlayURL(ctx, id, hardware, rawURL)
 	}
 	mirrored := make(chan error, 1)
@@ -330,7 +333,7 @@ func serve() error {
 		return err
 	}
 	outputs := &cast.Manager{Log: log, Setting: st.Setting, SetSetting: st.SetSetting, AirPlayURL: os.Getenv("TRACKFERRY_AIRPLAY_URL")}
-	engine := takeover.New(synchronizedSpeaker{xiaomi: xm, outputs: outputs, log: log}, st, log, takeover.DefaultTiming)
+	engine := takeover.New(synchronizedSpeaker{xiaomi: xm, outputs: outputs, log: log, mirror: cfg.MirrorHomePods}, st, log, takeover.DefaultTiming)
 	engine.Style = func(id string) string {
 		d, err := st.Device(ctx, id)
 		if err != nil {

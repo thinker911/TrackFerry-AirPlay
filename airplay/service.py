@@ -29,7 +29,7 @@ STREAM_GRACE = 60.0
 RAOP_PASSWORD = os.getenv("AIRPLAY_PASSWORD", "")
 # Audio we already pushed is not audible yet: HomePod buffers before it starts, so the
 # wall clock runs ahead of what the listener hears. Report the heard position instead.
-LATENCY_MS = int(float(os.getenv("AIRPLAY_LATENCY_MS", "2000")))
+LATENCY_MS = int(float(os.getenv("AIRPLAY_LATENCY_MS", "0")))
 # Fallback for whether the bridge decodes before pushing. The app's global HomePod
 # switch is sent with every load and wins; this only matters when it is missing.
 TRANSCODE = os.getenv("AIRPLAY_TRANSCODE", "0").lower() in ("1", "true", "yes", "on")

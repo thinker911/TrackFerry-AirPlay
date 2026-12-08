@@ -15,7 +15,7 @@ import (
 const settingSyncOffset = "sync.offset"
 
 // maxOffset bounds the knob: beyond a couple of seconds it is not a fine adjustment.
-const maxSyncOffset = 2000
+const maxSyncOffset = 10000
 
 // syncOffsets reads the whole map. A missing or broken value means "no adjustment".
 func (s *Server) syncOffsets(ctx context.Context) map[string]int {
@@ -52,7 +52,7 @@ func (s *Server) setOffset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if in.OffsetMS == nil || *in.OffsetMS < -maxSyncOffset || *in.OffsetMS > maxSyncOffset {
-		writeError(w, http.StatusBadRequest, "bad_offset", "延时要在 ±2000 毫秒以内")
+		writeError(w, http.StatusBadRequest, "bad_offset", "延时要在 ±10000 毫秒以内")
 		return
 	}
 	id := r.PathValue("id")

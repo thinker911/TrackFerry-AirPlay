@@ -12,7 +12,8 @@
 | `TRACKFERRY_AIRPLAY_URL` | 无 | 空（Compose 已配置） | NAS 本机 pyatv AirPlay 桥接地址；留空则不搜索 HomePod |
 | `TRACKFERRY_FFMPEG` | `ffmpeg` | 空 | “无损转 MP3”用的 ffmpeg。空着时用 PATH 里的；默认镜像里没有，见下面“无损转 MP3” |
 | `AIRPLAY_TRANSCODE`（`airplay` 服务） | 无 | `0` | HomePod 默认转码。`1` 时桥接用 FFmpeg 解成 PCM 无损推流；播放页的「HomePod 转码」开关会覆盖它 |
-| `AIRPLAY_LATENCY_MS`（`airplay` 服务） | 无 | `2000` | 桥接已推送但音箱还没出声的延迟，网页进度偏快就调大 |
+| `AIRPLAY_LATENCY_MS`（`airplay` 服务与主程序共用） | `airplay_latency_ms` | `0` | 桥接已推送但音箱还没出声的延迟。默认按实测无感知处理（进度不扣减、同步组不提前起播）；若听到网页进度领先声音、或同步组里 HomePod 晚到，按实际缓冲调大（毫秒） |
+| `MIRROR_HOMEPODS`（主程序） | `mirror_homepods` | `off` | 小爱播放时是否把同一路流同时推给所有已启用的 HomePod（老行为）。默认 `off`：单独选一台播放不会带响别的 HomePod；多台一起播请用“播放设备 → 确定同步投放” |
 | `TRACKFERRY_MP3_CACHE_MB` | `mp3_cache_mb` | `2048` | 转好的 MP3 最多占多少 MB，放在 `data/mp3`，超出先删最久没放的 |
 | `TRACKFERRY_UPDATE_CHECK` | `update_check` | 开 | `off` 关闭定时检查新版本；页面上的手动检查仍可用 |
 | 无，在管理页设置 | 无 | 直接连接 | 更新代理，“设置 → 关于”，只用于检查和下载更新 |

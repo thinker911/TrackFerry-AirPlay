@@ -8,6 +8,7 @@ import { giveToGroup, take } from '../handoff';
 import { Cover } from './Cover';
 import { Sheet } from './Sheet';
 import { watchText } from './Speaker';
+import { StopOthers, type Extra } from './StopOthers';
 import { SyncDelay } from './SyncDelay';
 import { tvTarget, tvID, tvPhase, useTVOutputs } from '../tv';
 
@@ -49,6 +50,11 @@ export function SpeakerChip({ devices, value, onChange, all = false, title = '�
     ...tvs.filter((item) => item.kind === 'airplay' && tvTarget(item.id) !== source).map((item) => tvTarget(item.id)),
   ];
   const canGroup = group && !!source && crowd.length > 0;
+  // Everything else that is making sound right now: a mirror or an old group left it playing.
+  const others: Extra[] = [
+    ...list.filter((x) => x.device_id !== source && on(x.device_id)).map((x) => ({ id: x.device_id, name: deviceTitle(x), output: false })),
+    ...tvs.filter((t) => tvTarget(t.id) !== source && t.playback.phase === 'playing').map((t) => ({ id: t.id, name: t.name, output: true })),
+  ];
   const toggle = (id: string) => setSelected((old) => (old.includes(id) ? old.filter((x) => x !== id) : [...old, id]));
   const moveGroup = () => {
     if (selected.length < 2 || grouping) return;
@@ -80,6 +86,7 @@ export function SpeakerChip({ devices, value, onChange, all = false, title = '�
       {tvs.map((item) => row(tvTarget(item.id), item.name, item.kind === 'airplay',
         <button type="button" key={item.id} className={canGroup ? 'pick-main' : undefined} aria-pressed={tv?.id === item.id} onClick={() => pick(tvTarget(item.id))}>
           <i>{tvIcon}</i><span><b>{item.name}</b><small>{item.playback.current.title || tvPhase[item.playback.phase]}</small></span>
+          {item.playback.phase === 'playing' && <em className="eq" aria-hidden="true"><u /><u /><u /></em>}
         </button>, item.id))}
       {list.map((x) => {
         const f = onDeck(flows, x.device_id);
@@ -92,6 +99,10 @@ export function SpeakerChip({ devices, value, onChange, all = false, title = '�
             {on(x.device_id) && <em className="eq" aria-hidden="true"><u /><u /><u /></em>}
           </button>);
       })}
+      {!!others.length && <div className="pick-only-foot">
+        <small>另外 {others.length} 台也在放：{others.map((d) => d.name).join('、')}</small>
+        <StopOthers others={others} />
+      </div>}
       {canGroup && <div className="pick-group-foot">
         <small>{selected.length ? `已选择 ${selected.length} 台小爱音箱 / HomePod · 点「延时」可单独微调` : '点设备名称可单独切换；点右侧圆圈可加入同步播放'}</small>
         <button type="button" className="btn btn-primary" disabled={grouping || selected.length < 2} onClick={moveGroup}>{grouping ? '正在同步投放…' : `确定同步投放${selected.length ? `（${selected.length} 台）` : ''}`}</button>

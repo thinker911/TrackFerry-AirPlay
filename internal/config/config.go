@@ -37,6 +37,10 @@ type Config struct {
 	// the bridge pushes audio ahead and the speaker buffers it. A synchronized group
 	// starts the HomePod this much earlier so both are heard at the same moment.
 	AirPlayLatencyMS int `yaml:"airplay_latency_ms"`
+	// MirrorHomePods pushes every Xiaomi playback to all enabled HomePods. Off by
+	// default: a synchronized handoff names its outputs, and a speaker played on
+	// its own must not drag the whole house along.
+	MirrorHomePods bool `yaml:"mirror_homepods"`
 }
 
 // fromEnv lets compose.yaml carry the whole configuration.
@@ -57,6 +61,12 @@ func (c *Config) fromEnv() {
 	// The bridge reads the same variable, so one setting describes both ends.
 	if n, err := strconv.Atoi(strings.TrimSpace(os.Getenv("AIRPLAY_LATENCY_MS"))); err == nil && n >= 0 && n <= 10000 {
 		c.AirPlayLatencyMS = n
+	}
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("MIRROR_HOMEPODS"))) {
+	case "1", "true", "on", "yes":
+		c.MirrorHomePods = true
+	case "0", "false", "off", "no":
+		c.MirrorHomePods = false
 	}
 	c.PublicBaseURL = strings.TrimRight(c.PublicBaseURL, "/")
 	if v, ok := os.LookupEnv("TRACKFERRY_TAKEOVER"); ok {
@@ -94,7 +104,7 @@ func (c Config) TakeoverAllowed(name string) bool {
 
 // Default returns the configuration used when no file is present.
 func Default() Config {
-	return Config{Listen: ":18561", TVListen: ":18562", DataDir: "/data", MusicDir: "/music", UpdateCheck: true, Cast: true, MP3CacheMB: 2048, AirPlayLatencyMS: 2000}
+	return Config{Listen: ":18561", TVListen: ":18562", DataDir: "/data", MusicDir: "/music", UpdateCheck: true, Cast: true, MP3CacheMB: 2048, AirPlayLatencyMS: 0}
 }
 
 // Load reads path and then the environment, which wins. A missing file yields Default(); any

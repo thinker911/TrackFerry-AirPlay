@@ -906,7 +906,7 @@ button.quality { cursor: pointer; } button.quality:hover { color: var(--ink2); b
    the separate round control only adds Xiaomi/HomePod to a synchronized group. */
 .pick-choice { display: flex; align-items: stretch; gap: 4px; }
 .pick-choice .pick-main { flex: 1 1 0; width: auto; min-width: 0; }
-.pick-choice .pick-select { flex: 0 0 52px; width: 52px; min-height: 64px; padding: 0; gap: 0; display: grid; place-items: center; border-radius: 20px; }
+.pick-choice .pick-select { flex: 0 0 46px; width: 46px; min-height: 64px; padding: 0; gap: 0; display: grid; place-items: center; border-radius: 20px; }
 .pick-select[aria-pressed=true], .pick-select[aria-pressed=true]:hover { background: none; box-shadow: none; color: var(--ink2); }
 .pick-radio { display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--ink2); border-radius: 50%; background: transparent; transition: border-color .18s, background .18s, transform .18s; }
 .pick-radio::after { content: ''; width: 5px; height: 10px; margin-top: -2px; border: solid #241503; border-width: 0 2.2px 2.2px 0; transform: rotate(42deg); opacity: 0; transition: opacity .12s; }
@@ -917,10 +917,14 @@ button.quality { cursor: pointer; } button.quality:hover { color: var(--ink2); b
 .pick-group-foot small { min-width: 0; color: var(--ink2); line-height: 1.45; }
 .pick-group-foot .btn { flex: none; min-height: 42px; padding-inline: 16px; }
 @media (max-width: 420px) { .pick-group-foot { align-items: stretch; flex-direction: column; } .pick-group-foot .btn { width: 100%; } }
+.pick-only-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 8px 0; border-top: 1px solid var(--line); margin-top: 10px; }
+.pick-only-foot small { min-width: 0; color: var(--ink3); line-height: 1.45; }
+.pick-only-foot .btn { flex: none; min-height: 42px; padding-inline: 16px; }
+@media (max-width: 420px) { .pick-only-foot { align-items: stretch; flex-direction: column; } .pick-only-foot .btn { width: 100%; } }
 /* The delay of one device inside a synchronized group: a narrow button in the row that
    opens a stepper, so it never crowds the name it belongs to. */
-.pick-choice .pick-delay { flex: 0 0 46px; width: 46px; min-height: 64px; padding: 0; display: grid; place-items: center; align-content: center; gap: 1px; border-radius: 20px; background: rgb(255 255 255 / .07); color: var(--ink2); font-variant-numeric: tabular-nums; }
-.pick-choice .pick-delay b { font-size: 12.5px; font-weight: 560; line-height: 1.1; }
+.pick-choice .pick-delay { flex: 0 0 auto; min-width: 46px; max-width: 66px; min-height: 64px; padding: 0 7px; display: grid; place-items: center; align-content: center; gap: 1px; border-radius: 20px; background: rgb(255 255 255 / .07); color: var(--ink2); font-variant-numeric: tabular-nums; }
+.pick-choice .pick-delay b { font-size: 12.5px; font-weight: 560; line-height: 1.1; white-space: nowrap; letter-spacing: -.2px; }
 .pick-choice .pick-delay small { font-size: 10px; line-height: 1.1; color: var(--ink3); }
 .pick-choice .pick-delay[data-set=true] { color: var(--stone); }
 .pick-choice .pick-delay[data-set=true] small { color: inherit; opacity: .8; }
