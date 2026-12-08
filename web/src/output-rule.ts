@@ -33,7 +33,11 @@ export const alsoPlaying = (shown: string, outputs: readonly OutputNow[]) => out
  * that plays, then one that has a song. Tapping it picks it, so the bar and 此刻 agree again.
  */
 export function barOutput(shown: string, outputs: readonly OutputNow[]): OutputNow | undefined {
-  return outputs.find((o) => o.id === shown && o.song) ?? outputs.find((o) => o.playing) ?? outputs.find((o) => o.song);
+  // An AirPlay / HomePod target often reports no title at all; playing still counts, or the bar
+  // would fall back to whatever this device happens to hold and stop following 此刻.
+  const at = outputs.find((o) => o.id === shown);
+  if (at && (at.song || at.playing)) return at;
+  return outputs.find((o) => o.playing) ?? outputs.find((o) => o.song);
 }
 
 /** Whether a television that just came on is picked by itself. */

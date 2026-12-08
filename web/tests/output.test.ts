@@ -33,6 +33,13 @@ test('底栏和此刻是同一台：有歌就是它，暂停也是它', () => {
   assert.equal(barOutput(HERE_ID, [here()]), undefined);
 });
 
+test('投放设备在放但不上报曲名：底栏仍然跟着此刻，不回落到本机', () => {
+  const all = [here(false, true), out('tv:次卧', true, false)];
+  assert.equal(barOutput('tv:次卧', all)?.id, 'tv:次卧');
+  // 它停着、又没有曲名时，才让别人顶上
+  assert.equal(barOutput('tv:次卧', [out('tv:次卧', false, false), here(true)])?.id, HERE_ID);
+});
+
 test('新电视上线：只在本机被选中且没在放时自动选它', () => {
   assert.equal(takesNewTV(HERE_ID, [here()]), true);
   assert.equal(takesNewTV(HERE_ID, [here(true)]), false);
