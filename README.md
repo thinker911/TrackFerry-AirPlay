@@ -4,9 +4,9 @@
 
 <br>
 
-[![Release](https://img.shields.io/github/v/release/madrays/trackferry?style=for-the-badge&logo=github&label=Release&labelColor=142c38&color=f2a98f)](https://github.com/madrays/trackferry/releases)
-[![Stars](https://img.shields.io/github/stars/madrays/trackferry?style=for-the-badge&logo=github&label=Stars&labelColor=142c38&color=f8c27e)](https://github.com/madrays/trackferry/stargazers)
-[![Docker Pulls](https://img.shields.io/docker/pulls/madrays/trackferry?style=for-the-badge&logo=docker&logoColor=white&label=Pulls&labelColor=142c38&color=8fd3d6)](https://hub.docker.com/r/madrays/trackferry)
+[![Release](https://img.shields.io/github/v/release/thinker911/TrackFerry-AirPlay?style=for-the-badge&logo=github&label=Release&labelColor=142c38&color=f2a98f)](https://github.com/thinker911/TrackFerry-AirPlay/releases)
+[![Stars](https://img.shields.io/github/stars/thinker911/TrackFerry-AirPlay?style=for-the-badge&logo=github&label=Stars&labelColor=142c38&color=f8c27e)](https://github.com/thinker911/TrackFerry-AirPlay/stargazers)
+[![Docker Pulls](https://img.shields.io/docker/pulls/thinker91130/trackferry-airplay?style=for-the-badge&logo=docker&logoColor=white&label=Pulls&labelColor=142c38&color=8fd3d6)](https://hub.docker.com/r/thinker91130/trackferry-airplay)
 [![License](https://img.shields.io/badge/License-MIT-b7e4c7?style=for-the-badge&labelColor=142c38)](LICENSE)
 
 <img src="https://img.shields.io/badge/amd64_%7C_arm64_%7C_armv7-142c38?style=flat-square&logo=linux&logoColor=white" alt="amd64、arm64 与 armv7">
@@ -21,13 +21,18 @@
 <a href="#功能"><img src="docs/images/tab-features.svg" alt="功能" height="44"></a>
 <a href="#界面"><img src="docs/images/tab-screens.svg" alt="界面" height="44"></a>
 <a href="#文档"><img src="docs/images/tab-docs.svg" alt="文档" height="44"></a>
-<a href="https://github.com/madrays/trackferry"><img src="docs/images/tab-star.svg" alt="点个星标" height="44"></a>
+<a href="https://github.com/thinker911/TrackFerry-AirPlay"><img src="docs/images/tab-star.svg" alt="点个星标" height="44"></a>
 
 </div>
 
 <br>
 
 <p align="center">家里会出声的东西，从今天起听同一个人的。</p>
+
+> **本仓库是 TrackFerry 的 AirPlay 分支**，基于上游 [`madrays/trackferry`](https://github.com/madrays/trackferry) `v1.11.1` 派生。
+> 相对上游新增：HomePod 全系投放桥接、多设备同步投放与每台延时微调、全局 HomePod 转码开关、版本单一来源。
+> 上游已更新到 `v1.19.2`，本分支尚未合入 `1.12`–`1.19` 的改动。
+> 全部改动见 [Release 1.1.3](https://github.com/thinker911/TrackFerry-AirPlay/releases/tag/v1.1.3) · HomePod 部署见 [docs/airplay.md](docs/airplay.md)。
 
 <br>
 
@@ -128,7 +133,7 @@ TrackFerry 住在你的 NAS 里。小爱音箱、电视、DLNA 功放、Chromeca
 | :---: | :---: |
 | ![电视首页](docs/images/tv-home.webp) | ![电视正在播放](docs/images/tv-player.webp) |
 
-电视应用在 [Releases](https://github.com/madrays/trackferry/releases) 下载：64 位盒子用 `trackferry-tv-<版本>-android-arm64-v8a.apk`，32 位用 `trackferry-tv-<版本>-android-armeabi-v7a.apk`（拿不准就用 32 位的，64 位盒子也能装），之后可以在设置页一键更新。说明见 [docs/android-tv.md](docs/android-tv.md)。
+电视应用在 [Releases](https://github.com/thinker911/TrackFerry-AirPlay/releases) 下载：64 位盒子用 `trackferry-tv-<版本>-android-arm64-v8a.apk`，32 位用 `trackferry-tv-<版本>-android-armeabi-v7a.apk`（拿不准就用 32 位的，64 位盒子也能装），之后可以在设置页一键更新。说明见 [docs/android-tv.md](docs/android-tv.md)。
 
 <sub>截图全部使用演示数据：歌是生成的，乐队是虚构的，音箱是模拟的。</sub>
 
@@ -142,8 +147,8 @@ TrackFerry 住在你的 NAS 里。小爱音箱、电视、DLNA 功放、Chromeca
 
 ```sh
 mkdir -p trackferry && cd trackferry
-unzip /path/to/TrackFerry-AirPlay-1.0.18.zip
-cp TrackFerry-AirPlay-1.0.18/compose.yaml .
+unzip /path/to/TrackFerry-AirPlay-1.1.3.zip
+cp TrackFerry-AirPlay-1.1.3/compose.yaml .
 ```
 
 > 两个镜像都在 Docker Hub 上，启动时自动拉取，不用在这台机器上编译：
@@ -199,7 +204,7 @@ iPhone 用 Safari 打开，分享 → 添加到主屏幕。安卓和电脑见[�
 
 **7. 电视和投放（可选）**
 
-- **电视：** 在 [Releases](https://github.com/madrays/trackferry/releases) 下载电视应用装到盒子上，打开后选这台 NAS，在网页“更多 → 电视和投放 → 配对电视”里输入屏幕上的配对码。
+- **电视：** 在 [Releases](https://github.com/thinker911/TrackFerry-AirPlay/releases) 下载电视应用装到盒子上，打开后选这台 NAS，在网页“更多 → 电视和投放 → 配对电视”里输入屏幕上的配对码。
 - **投放：** 同一个页面里打开局域网里的 DLNA / Chromecast / HomePod 设备，它就出现在“切换到”里。
 
 > [!IMPORTANT]
@@ -225,7 +230,7 @@ docker compose pull && docker compose up -d --build
 <summary><b>从源码构建</b></summary>
 
 ```sh
-git clone https://github.com/madrays/trackferry.git && cd trackferry
+git clone https://github.com/thinker911/TrackFerry-AirPlay.git && cd TrackFerry-AirPlay
 ```
 
 修改 `compose.yaml` 后执行：
@@ -244,6 +249,7 @@ docker compose -f compose.yaml -f compose.build.yaml up -d --build
 | 🗣️ [使用说明](docs/usage.md) | 🔌 [接口](docs/api.md) |
 | 📱 [装到手机](docs/usage.md#装到手机或电脑桌面) | 🎧 [音箱的三种模式](docs/usage.md#音箱的三种模式) |
 | 📺 [电视端](docs/android-tv.md) | 🔁 [连续播放](docs/usage.md#连续播放) |
+| 🍎 [HomePod / AirPlay](docs/airplay.md) | |
 | 🏠 [接入 Home Assistant](docs/homeassistant.md) | 🤝 [参与贡献](CONTRIBUTING.md) |
 | ⚙️ [配置](docs/configuration.md) | 📝 [更新记录](CHANGELOG.md) |
 | 🩺 [问题排查](docs/troubleshooting.md) | 💛 [致谢](docs/credits.md) |
@@ -251,16 +257,16 @@ docker compose -f compose.yaml -f compose.build.yaml up -d --build
 
 ## 参与
 
-问题和建议请提 [Issue](https://github.com/madrays/trackferry/issues)，改代码前看一下[贡献说明](CONTRIBUTING.md)。
+问题和建议请提 [Issue](https://github.com/thinker911/TrackFerry-AirPlay/issues)，改代码前看一下[贡献说明](CONTRIBUTING.md)。
 
 <div align="center">
 
 喜欢 TrackFerry 的话，点个 ⭐ 吧。
 
-<a href="https://star-history.com/#madrays/trackferry&Date">
+<a href="https://star-history.com/#thinker911/TrackFerry-AirPlay&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=madrays/trackferry&type=Date&theme=dark">
-    <img src="https://api.star-history.com/svg?repos=madrays/trackferry&type=Date" alt="星标趋势" width="720">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=thinker911/TrackFerry-AirPlay&type=Date&theme=dark">
+    <img src="https://api.star-history.com/svg?repos=thinker911/TrackFerry-AirPlay&type=Date" alt="星标趋势" width="720">
   </picture>
 </a>
 
