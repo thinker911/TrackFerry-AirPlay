@@ -12,8 +12,9 @@ export interface TVPlayback { revision: string; entry: string; current: TVRef; i
 export interface TVOutput extends TVDevice { online: boolean; playback: TVPlayback; /** A DLNA or Chromecast device driven as a TV; absent for a TrackFerry TV. */ kind?: CastKind }
 export type CastKind = 'dlna' | 'chromecast' | 'airplay';
 export interface CastDevice { id: string; name: string; kind: CastKind; model?: string; on: boolean; present: boolean; online: boolean }
-/** Per device, how much later than the rest of a synchronized group its sound arrives. */
-export interface SyncOffsets { offsets: Record<string, number> }
+/** Per device, how much later than the rest of a synchronized group its sound arrives.
+ * latency is the measured part (a HomePod's own buffering), offset what was set by hand. */
+export interface SyncOffsets { offsets: Record<string, number>; latency: Record<string, number> }
 export interface CastListing {
   devices: CastDevice[];
   scanning: boolean;
@@ -426,7 +427,7 @@ export const api = {
   versions: (title: string, artist: string, fresh = false, signal?: AbortSignal) => request<{ versions: SongVersion[] }>('GET', `/api/versions?${new URLSearchParams({ title, artist, ...(fresh ? { fresh: '1' } : {}) })}`, undefined, signal),
   speakerHandoff: (id: string, signal?: AbortSignal) => request<{ run_id: number; items: TVRef[]; tracks: TVTrack[]; index: number; position_ms: number; mode: PlayMode }>('GET', `/api/devices/${encodeURIComponent(id)}/handoff`, undefined, signal),
   speakerReceive: (id: string, items: TVRef[], index: number, position_ms: number, start_at_ms?: number, signal?: AbortSignal) => request<{ run_id: number; took?: string }>('POST', `/api/devices/${encodeURIComponent(id)}/handoff`, { items, index, position_ms, ...(start_at_ms ? { start_at_ms } : {}) }, signal),
-  syncStart: (signal?: AbortSignal) => request<{ start_at_ms: number }>('GET', '/api/sync/start', undefined, signal),
+  syncStart: (signal?: AbortSignal, leadMS?: number) => request<{ start_at_ms: number }>('GET', leadMS ? `/api/sync/start?lead_ms=${Math.round(leadMS)}` : '/api/sync/start', undefined, signal),
   speakerHandoffPause: (id: string, run_id: number, signal?: AbortSignal) => request<void>('POST', `/api/devices/${encodeURIComponent(id)}/handoff/pause`, { run_id }, signal),
   tvOutputs: (signal?: AbortSignal) => request<{ devices: TVOutput[]; now_ms?: number; pairing?: { id: string; name: string } | null }>('GET', '/api/tv/outputs', undefined, signal),
   tvSnapshot: (id: string, signal?: AbortSignal) => request<TVSnapshot>('GET', `/api/tv/outputs/${encodeURIComponent(id)}/snapshot`, undefined, signal),
@@ -440,6 +441,9 @@ export const api = {
   castTranscode: (on: boolean) => request<CastListing>('PUT', '/api/cast/settings', { transcode: on }),
   syncOffsets: (signal?: AbortSignal) => request<SyncOffsets>('GET', '/api/sync/offsets', undefined, signal),
   setSyncOffset: (id: string, ms: number) => request<SyncOffsets>('PUT', `/api/sync/offsets/${encodeURIComponent(id)}`, { offset_ms: ms }),
+  setSyncLatency: (id: string, ms: number) => request<SyncOffsets>('PUT', `/api/sync/offsets/${encodeURIComponent(id)}`, { latency_ms: ms }),
+  /** Plays one device's measuring click at a NAS wall-clock instant. */
+  syncBeep: (id: string, hz: number, atMS: number) => request<{ ok: boolean }>('POST', '/api/sync/beep', { id, hz, at_ms: atMS }),
   tvDevices: (signal?: AbortSignal) => request<{ devices: TVDevice[] }>('GET', '/api/tv/devices', undefined, signal),
   pairTV: (code: string) => request<TVDevice>('POST', '/api/tv/devices', { code }),
   renameTV: (id: string, name: string) => request<TVDevice>('PUT', `/api/tv/devices/${encodeURIComponent(id)}`, { name }),

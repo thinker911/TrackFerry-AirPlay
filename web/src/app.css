@@ -933,5 +933,9 @@ button.quality { cursor: pointer; } button.quality:hover { color: var(--ink2); b
 .delay-now small { color: var(--ink2); }
 .delay-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 0 0; }
 .delay-steps .btn { min-height: 48px; border-radius: 14px; background: rgb(255 255 255 / .08); font-variant-numeric: tabular-nums; }
-.delay-foot { display: flex; justify-content: center; padding: 10px 0 4px; }
+.delay-foot { display: flex; justify-content: center; gap: 8px; padding: 10px 0 4px; flex-wrap: wrap; }
+.measure-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.measure-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 12px; background: rgb(255 255 255 / .06); }
+.measure-list b { font-weight: 600; }
+.measure-list span { color: var(--ink2); font-variant-numeric: tabular-nums; }
 

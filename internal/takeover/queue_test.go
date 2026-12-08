@@ -313,3 +313,29 @@ func TestOnlineSingerPlaysOnRoundAndRound(t *testing.T) {
 		t.Fatalf("took %v", took)
 	}
 }
+
+func TestSynchronizedListFollowsOneSharedBeat(t *testing.T) {
+	d, sp, q, _ := queueSetup(t)
+	// The group's first song was scheduled a moment ahead; one whole song has gone by.
+	base := time.Now().Add(2 * time.Second)
+	q.synced, q.offsetMS, q.baseAt, q.spent, q.lastDur = true, 400, base, 0, 150*time.Second
+	d.turn(q)(EndPlayed)
+	want := base.Add(150 * time.Second).Add(400 * time.Millisecond).UnixMilli()
+	if got := sp.last().StartAtUnixMS; got != want {
+		t.Fatalf("下一首没有落在这一组自己的时间线上：%d != %d", got, want)
+	}
+}
+
+func TestSynchronizedListFallsBackWhenItIsFarBehind(t *testing.T) {
+	d, sp, q, _ := queueSetup(t)
+	q.synced, q.baseAt, q.spent, q.lastDur = true, time.Now().Add(-time.Minute), 0, 0
+	before := time.Now()
+	d.turn(q)(EndPlayed)
+	start := time.UnixMilli(sp.last().StartAtUnixMS)
+	if start.Before(before.Add(200*time.Millisecond)) || start.After(before.Add(2*time.Second)) {
+		t.Fatalf("落后太多时应立刻开始，而不是等到早已过去的时刻：%v", start.Sub(before))
+	}
+	if !q.baseAt.After(before) {
+		t.Fatal("落后太多之后应以这次为准重新锚定这一组的时间线")
+	}
+}

@@ -4,6 +4,7 @@ import { correctHere, hereSong, hereNow, hereTransfer, receiveHere } from './her
 import { onSpeaker, type Flow } from './live';
 import { commandTV, submitTVGroup, tvID, tvPosition } from './tv';
 import { setTook } from './took';
+import { lastGroup, rememberGroup } from './group';
 
 export function checkedSpeaker(flows: Flow[], id: string) {
   const f = onSpeaker(flows, id);
@@ -80,7 +81,26 @@ export async function giveToGroup(taken: Taken, targets: string[], signal: Abort
     const message = reason instanceof Error ? reason.message : '部分设备没有成功接收播放';
     throw new Error(`${failed.length} 项设备投放未完成：${message}。原播放设备保持播放，请检查设备后重试`);
   }
+  rememberGroup({ targets: unique, refs, index, mode, at: Date.now() });
   await taken.release(signal);
+}
+
+/** Sends the group that is already playing out again with the delays as they are now, so a
+ * change is heard straight away instead of from the next song. The song restarts from its
+ * beginning: two renderers each told to jump to the same second land in different places. */
+export async function regroup(signal?: AbortSignal) {
+  const g = lastGroup();
+  if (!g || !g.refs[g.index]) throw new Error('还不知道正在同步的是哪一组，新的延时从下一首起生效');
+  const startAt = (await api.syncStart(signal, 1600)).start_at_ms;
+  const tvs = g.targets.map((target) => tvID(target)).filter((id): id is string => !!id);
+  const speakers = g.targets.filter((target) => !tvID(target));
+  const jobs: Promise<unknown>[] = [];
+  if (tvs.length) jobs.push(submitTVGroup(tvs, { action: 'load', items: g.refs, index: g.index, position_ms: 0, mode: g.mode, start_at_ms: startAt }, signal).then((sent) => sent.done));
+  for (const speaker of speakers) jobs.push(sendToSpeaker(speaker, g.refs, g.index, 0, g.mode, signal, startAt));
+  const results = await Promise.allSettled(jobs);
+  const failed = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
+  if (failed.length) throw new Error(`${failed.length} 项没有重新对齐，新的延时从下一首起生效`);
+  g.at = Date.now();
 }
 
 export async function give(taken: Taken, target: string, signal: AbortSignal) {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -191,8 +192,16 @@ const initialSyncLead = 5 * time.Second
 
 // syncStart returns a NAS-authoritative future timestamp for groups that contain
 // only Xiaomi speakers (and therefore do not submit a TV group command).
+// lead_ms asks for a shorter lead when a group is being moved again just to pick up a
+// new delay, where the five seconds a cold start needs would only be dead air.
 func (s *Server) syncStart(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"start_at_ms": time.Now().Add(initialSyncLead).UnixMilli()})
+	lead := initialSyncLead
+	if raw := r.URL.Query().Get("lead_ms"); raw != "" {
+		if ms, err := strconv.Atoi(raw); err == nil && ms >= 1200 && ms <= 20000 {
+			lead = time.Duration(ms) * time.Millisecond
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"start_at_ms": time.Now().Add(lead).UnixMilli()})
 }
 
 // tvGroupCommand sends one command to several outputs with a shared future start

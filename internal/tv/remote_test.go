@@ -195,3 +195,35 @@ func TestRemoteRejectsTransportCommandsAcrossDifferentSyncGroups(t *testing.T) {
 		}
 	}
 }
+
+func TestRemoteGroupNextSongKeepsTheGroupsOwnBeat(t *testing.T) {
+	m := NewRemote()
+	now := time.Now()
+	m.now = func() time.Time { return now }
+	queue := []Ref{{Online: "provider:a", Title: "A"}, {Online: "provider:b", Title: "B"}}
+	base := now.Add(5 * time.Second)
+	for _, id := range []string{"one", "two"} {
+		m.Sync(id, Heartbeat{Epoch: "boot", Sequence: 1, Playback: Playback{Revision: "r-" + id, Index: 0, Count: 2, Mode: "loop", Queue: queue}})
+	}
+	if _, err := m.SubmitGroup([]string{"one", "two"}, Command{Action: "load", Items: queue, Index: 0, Mode: "loop", StartAt: base.UnixMilli()}); err != nil {
+		t.Fatal(err)
+	}
+	// Both renderers report that the first song lasted three minutes, then that it ended.
+	for i, id := range []string{"one", "two"} {
+		m.Sync(id, Heartbeat{Epoch: "boot", Sequence: int64(i + 2), Playback: Playback{Revision: "r-" + id, Index: 0, Count: 2, Mode: "loop", Duration: 180000, Queue: queue}})
+	}
+	m.GroupEnded("one")
+	if !m.GroupEnded("two") {
+		t.Fatal("both members ended: the group should hand off")
+	}
+	want := base.Add(3 * time.Minute).UnixMilli()
+	for i, id := range []string{"one", "two"} {
+		got := m.Sync(id, Heartbeat{Epoch: "boot", Sequence: int64(i + 4), Playback: Playback{Revision: "r-" + id, Index: 0, Count: 2, Mode: "loop", Queue: queue}}).Command
+		if got == nil || got.Action != "jump" {
+			t.Fatalf("device %s did not get the next song: %#v", id, got)
+		}
+		if got.StartAt != want {
+			t.Fatalf("device %s did not land on the group's own beat: %d != %d", id, got.StartAt, want)
+		}
+	}
+}

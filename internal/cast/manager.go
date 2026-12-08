@@ -482,6 +482,29 @@ func (m *Manager) mirrorOperationCurrent(generation uint64) bool {
 // It intentionally bypasses the independent cast queue: this is a mirror of
 // the Xiaomi takeover stream, not a second queue with its own timeline. Mirror
 // operations are serialized, and a newer request supersedes an older waiter.
+// PlayURL loads one address on one device, without joining a mirror or a queue: it is
+// how a measuring click is played.
+func (m *Manager) PlayURL(ctx context.Context, id, rawURL string) error {
+	if m == nil || rawURL == "" {
+		return errors.New("没有可播放的地址")
+	}
+	for _, d := range m.Listing().Devices {
+		if d.ID != id {
+			continue
+		}
+		r := m.open(d.Device)
+		defer r.Close()
+		if err := r.Load(ctx, Media{URL: rawURL, Type: "audio/wav"}, 0); err != nil {
+			return err
+		}
+		if err := r.Play(ctx); err != nil {
+			return err
+		}
+		return nil
+	}
+	return ErrUnsupported
+}
+
 func (m *Manager) MirrorURL(ctx context.Context, rawURL string) error {
 	if m == nil || rawURL == "" || m.AirPlayURL == "" {
 		return nil

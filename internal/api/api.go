@@ -118,6 +118,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /healthz/live", s.live)
 	mux.HandleFunc("GET /healthz/ready", s.readyz)
 
+	// The tone is fetched by the speaker itself, which has no session: it carries a
+	// frequency and nothing else, so it is safe to serve as is.
+	mux.HandleFunc("GET /api/sync/tone/{hz}", s.tone)
+
 	mux.HandleFunc("GET /api/session", s.session)
 	mux.Handle("POST /api/setup", s.csrf(http.HandlerFunc(s.setup)))
 	mux.Handle("POST /api/login", s.csrf(http.HandlerFunc(s.login)))
@@ -128,6 +132,7 @@ func (s *Server) Handler() http.Handler {
 	authed("GET /api/sync/start", s.syncStart)
 	authed("GET /api/sync/offsets", s.offsets)
 	authed("PUT /api/sync/offsets/{id}", s.setOffset)
+	authed("POST /api/sync/beep", s.beep)
 	authed("GET /api/status", s.status)
 	if s.Remote == nil && s.TV != nil {
 		s.Remote = s.TV.Remote // a pairer given after New

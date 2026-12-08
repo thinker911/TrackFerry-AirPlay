@@ -48,6 +48,14 @@ type queue struct {
 	// the instant its own audio ends and drift away from the rest of the group.
 	synced   bool
 	offsetMS int
+	// A synchronized list keeps one shared timeline: the wall clock its first song was
+	// meant to start at, and how much music has gone by since. Every member of the group
+	// carries the same two numbers, so the next song is scheduled for the same instant
+	// everywhere instead of each device counting from the moment its own audio stopped —
+	// which is how a group creeps apart song by song.
+	baseAt  time.Time
+	spent   time.Duration
+	lastDur time.Duration
 
 	order []int64        // the list as it was given
 	first *routing.Route // song 0: one that is not in the library
@@ -905,10 +913,27 @@ func (d *Dispatcher) play(ctx context.Context, q *queue, rt *routing.Route, over
 	song := &store.Song{TrackID: rt.TrackID, Title: rt.Title, Artist: rt.Artist, Album: rt.Album, Cover: rt.Cover, DurationMS: rt.DurationMS, List: list, Online: onlineKey(rt)}
 	req := Request{DeviceID: q.dev, Hardware: q.hardware, Kind: "push", Track: t, Song: song, Trace: tr, Follows: over, Ended: ended}
 	if q.synced && over {
-		// The same short lead the group's own transitions use, so the next song of this
-		// list starts where the others do instead of as soon as this one went quiet.
-		req.StartAtUnixMS = time.Now().Add(groupLead).Add(time.Duration(q.offsetMS) * time.Millisecond).UnixMilli()
+		// Follow the group's own timeline when there is one: the same instant on every
+		// member, so a list cannot creep apart one song at a time. Falling far behind it
+		// (a device that had to re-fetch, or a song skipped by hand) would play a song
+		// too late to be useful, so then this device starts as soon as it can instead.
+		if q.lastDur > 0 {
+			q.spent += q.lastDur
+		}
+		start := time.Now().Add(groupLead)
+		if !q.baseAt.IsZero() {
+			want := q.baseAt.Add(q.spent).Add(time.Duration(q.offsetMS) * time.Millisecond)
+			if want.After(start) || start.Sub(want) <= 2*time.Second {
+				start = want
+			} else {
+				// Too far behind to wait for: start now and let this be the group's beat
+				// from here on, instead of staying late for every song after it.
+				q.baseAt = start.Add(-q.spent - time.Duration(q.offsetMS)*time.Millisecond)
+			}
+		}
+		req.StartAtUnixMS = start.UnixMilli()
 	}
+	q.lastDur = time.Duration(rt.DurationMS) * time.Millisecond
 	if _, err := d.Engine.Start(ctx, req); err != nil {
 		d.mu.Lock()
 		if d.queues[q.dev] == q {
@@ -1109,6 +1134,12 @@ func (d *Dispatcher) ReceiveAtOffset(ctx context.Context, dev store.Device, item
 		return store.TakeoverRun{}, ErrMoved
 	}
 	q := &queue{dev: dev.DeviceID, hardware: dev.Hardware, list: list, ids: make([]int64, len(items)), pos: index, web: true, solo: len(items) == 1, noMirror: true, synced: startAtMS > 0, offsetMS: offsetMS}
+	if startAtMS > 0 {
+		// What the group was told is this device's own start; strip its offset to get the
+		// beat everybody shares, and count from the position this song begins at.
+		q.baseAt = time.UnixMilli(startAtMS - int64(offsetMS))
+		q.spent = at
+	}
 	for i, it := range items {
 		if it.ID > 0 {
 			q.ids[i] = it.ID

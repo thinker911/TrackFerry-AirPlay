@@ -250,6 +250,15 @@ func (e *Engine) Start(ctx context.Context, req Request) (store.TakeoverRun, err
 
 // Release ends the guard of a run in progress, if any. The run still puts the volume back
 // and still stops its own track from repeating.
+// PlayTone pushes one short address to a speaker and nothing else: no queue, no mute, no
+// watching. It exists so a group can be measured by ear with a click track.
+func (e *Engine) PlayTone(ctx context.Context, dev store.Device, url string) error {
+	if e == nil || e.sp == nil || url == "" {
+		return errors.New("这台设备不能直接播放地址")
+	}
+	return e.sp.PlayURL(ctx, dev.DeviceID, dev.Hardware, url)
+}
+
 func (e *Engine) Release(deviceID string) {
 	e.mu.Lock()
 	defer e.mu.Unlock()

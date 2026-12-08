@@ -91,6 +91,13 @@ type syncGroup struct {
 	// seconds, a hand-set offset covers the rest. It applies to every transition too, so
 	// the group does not drift apart song after song.
 	adjust map[string]int64
+	// base is the wall clock the load was meant to start at, shared by every member
+	// before their own adjust; elapsed is how much music has gone by since. Next songs
+	// are scheduled at base+elapsed on every member, so one that reports its end late
+	// does not push the whole group back a little further each time.
+	base    int64
+	elapsed int64
+	lastDur int64
 }
 
 type remoteDevice struct {
@@ -282,6 +289,9 @@ func (r *Remote) SubmitGroupAt(ids []string, c Command, adjust map[string]int64)
 	if c.Action == "load" {
 		key := "g" + strconv.FormatInt(r.next+1, 36)
 		group := &syncGroup{ids: append([]string(nil), ids...), queue: append([]Ref(nil), c.Items...), index: c.Index, mode: c.Mode, ended: map[string]bool{}, adjust: adjust}
+		if c.StartAt > 0 {
+			group.base = c.StartAt
+		}
 		if group.mode == "" {
 			group.mode = "loop"
 		}
@@ -396,6 +406,27 @@ func (r *Remote) GroupEnded(id string) bool {
 	g.index, g.ids, g.transitioning, g.targetIndex = next, active, true, next
 	g.arrived, g.ended = map[string]bool{}, map[string]bool{}
 	startAt := r.now().Add(300 * time.Millisecond).UnixMilli()
+	if g.base > 0 {
+		// The group's own beat, not each member's report: base plus the music that has
+		// gone by puts the next song at the same instant on all of them.
+		for _, member := range active {
+			if d := r.states[member]; d != nil && d.playback.Duration > 0 {
+				g.lastDur = d.playback.Duration
+				break
+			}
+		}
+		if g.lastDur > 0 {
+			g.elapsed += g.lastDur
+		}
+		want := g.base + g.elapsed
+		if want > startAt || startAt-want <= 2000 {
+			startAt = want
+		} else {
+			// Far behind the beat (a long stall): start now and take this as the new beat,
+			// otherwise the group would stay a little late for every song after it.
+			g.base = startAt - g.elapsed
+		}
+	}
 	for _, member := range active {
 		d := r.states[member]
 		if d.pending != nil {

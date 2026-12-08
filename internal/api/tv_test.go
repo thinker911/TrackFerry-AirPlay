@@ -225,3 +225,27 @@ func TestTVGroupStartDelayOnlyAppliesToInitialLoad(t *testing.T) {
 		t.Fatalf("explicit initial start time was not preserved: got %d want %d", got, requested)
 	}
 }
+
+func TestSyncStartTakesAShorterLeadOnRequest(t *testing.T) {
+	s, token := newServer(t)
+	h := s.Handler()
+	read := func(path string) int64 {
+		rec, body := do(t, h, path, token)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s: %d %v", path, rec.Code, body)
+		}
+		return int64(body["start_at_ms"].(float64))
+	}
+	now := time.Now().UnixMilli()
+	cold := read("/api/sync/start")
+	if cold < now+4000 || cold > now+7000 {
+		t.Fatalf("冷启动应留约 5 秒：%d", cold-now)
+	}
+	short := read("/api/sync/start?lead_ms=1600")
+	if short < now+1200 || short > now+3500 {
+		t.Fatalf("重排应只留约 1.5 秒：%d", short-now)
+	}
+	if tooLong := read("/api/sync/start?lead_ms=999999"); tooLong-now < 4000 {
+		t.Fatalf("超出范围的 lead 应退回默认值：%d", tooLong-now)
+	}
+}
