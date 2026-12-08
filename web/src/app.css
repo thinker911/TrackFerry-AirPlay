@@ -47,6 +47,7 @@ small { font-size: 13px; }
 .btn:hover:not(:disabled) { background: rgb(246 243 236 / .24); } .btn:active { transform: scale(.97); }
 .btn-primary { background: var(--stone); color: #241503; } .btn-primary:hover:not(:disabled) { background: #f8d781; }
 .btn-danger { background: #b7402c; } .btn-danger:hover:not(:disabled) { background: #cc4d37; }
+.btn:disabled { opacity: .42; } .btn:disabled:hover { background: inherit; }
 .btn-quiet { background: none; color: var(--ink2); padding: 0 14px; } .btn-small { min-height: 36px; padding: 0 16px; font-size: 14px; } .btn-block { width: 100%; }
 .link { border: 0; background: none; padding: 4px 0; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--ink3); } .link:hover { text-decoration-color: currentColor; }
 
@@ -904,6 +905,7 @@ button.quality { cursor: pointer; } button.quality:hover { color: var(--ink2); b
 
 /* Multi-output handoff: tapping a device name still sends to that device alone;
    the separate round control only adds Xiaomi/HomePod to a synchronized group. */
+.picks button:disabled { opacity: .62; }
 .pick-choice { display: flex; align-items: stretch; gap: 4px; }
 .pick-choice .pick-main { flex: 1 1 0; width: auto; min-width: 0; }
 .pick-choice .pick-select { flex: 0 0 46px; width: 46px; min-height: 64px; padding: 0; gap: 0; display: grid; place-items: center; border-radius: 20px; }

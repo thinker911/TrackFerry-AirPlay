@@ -11,7 +11,7 @@ services:
   trackferry:
     # 已发布的主程序镜像：带 HomePod / HomePod mini 的 AirPlay 支持，并自带 FFmpeg，
     # 音箱放不了无损时可以打开“无损转 MP3”（小爱转码）。amd64 / arm64 双架构，启动时自动拉取。
-    image: thinker91130/trackferry-airplay:1.1.6
+    image: thinker91130/trackferry-airplay:1.1.7
     container_name: trackferry
     restart: unless-stopped
     depends_on:
@@ -79,8 +79,8 @@ services:
   # pyatv 独立运行；通过 RAOP 从 NAS 直接推送音频。
   airplay:
     # 桥接镜像：独立仓库，amd64 + arm64，自带 FFmpeg 转码，启动时自动拉取。
-    # 自己改了 airplay/ 代码：docker build -f build/Dockerfile.airplay -t thinker91130/trackferry-airplay-bridge:1.1.6 .
-    image: thinker91130/trackferry-airplay-bridge:1.1.6
+    # 自己改了 airplay/ 代码：docker build -f build/Dockerfile.airplay -t thinker91130/trackferry-airplay-bridge:1.1.7 .
+    image: thinker91130/trackferry-airplay-bridge:1.1.7
     container_name: trackferry-airplay
     restart: unless-stopped
     network_mode: host

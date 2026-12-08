@@ -51,10 +51,13 @@ const sameSong = (a?: TVRef, b?: TVRef) => !!a && !!b && (a.id ? a.id === b.id :
 /** Sends the same captured queue to several Xiaomi speakers and cast/TV outputs.
  * Each destination is started independently; the source is released only after every
  * destination confirms receipt, so a partial failure never silently loses the source.
+ * The source may be one of the targets — it is then reloaded with the rest, not released,
+ * since pausing it would stop the very member the group just started.
  */
 export async function giveToGroup(taken: Taken, targets: string[], signal: AbortSignal) {
-  const unique = [...new Set(targets)].filter((target) => target && target !== taken.source);
+  const unique = [...new Set(targets)].filter(Boolean);
   if (unique.length < 2) throw new Error('同步投放至少需要选择两台设备');
+  const keepsSource = unique.includes(taken.source);
   const { refs, index, mode } = taken;
   if (!refs[index]) throw new Error('当前播放内容已经变化，请重新选择设备');
   const tvs = unique.map((target) => ({ target, id: tvID(target) })).filter((x) => x.id);
@@ -82,7 +85,7 @@ export async function giveToGroup(taken: Taken, targets: string[], signal: Abort
     throw new Error(`${failed.length} 项设备投放未完成：${message}。原播放设备保持播放，请检查设备后重试`);
   }
   rememberGroup({ targets: unique, refs, index, mode, at: Date.now() });
-  await taken.release(signal);
+  if (!keepsSource) await taken.release(signal);
 }
 
 /** Sends the group that is already playing out again with the delays as they are now, so a
