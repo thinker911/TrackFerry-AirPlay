@@ -30,7 +30,8 @@ export function useOutputs(devices: Device[]) {
     }),
     ...televisions.filter((x) => x.online).map((x) => {
       const c = x.playback.current as { title?: string; artist?: string; cover?: string };
-      return { id: tvTarget(x.id), name: x.name, song: !!c.title, playing: !!c.title && x.playback.phase === 'playing', waiting: x.playback.phase === 'buffering', title: c.title, artist: c.artist, cover: c.cover };
+      // AirPlay / HomePod often reports no title at all: playing must not depend on it.
+      return { id: tvTarget(x.id), name: x.name, song: !!c.title, playing: x.playback.phase === 'playing', waiting: x.playback.phase === 'buffering', title: c.title, artist: c.artist, cover: c.cover };
     }),
   ];
   return out;
