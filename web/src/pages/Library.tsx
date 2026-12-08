@@ -20,7 +20,7 @@ export function Library({ place, devices, navigate }: { place: Place; devices: D
   if (place.kind === 'missing') return <MissingPage navigate={navigate} />;
   const props = { devices, navigate };
   return <>
-    <div className="library-output"><PlaybackTarget devices={devices} /></div>
+    <div className="library-output"><PlaybackTarget devices={devices} group /></div>
     {place.kind === 'album' ? <AlbumPage key={place.id} id={place.id!} {...props} />
       : place.kind === 'artist' ? <ArtistPage key={place.id} name={place.id!} {...props} />
       : place.kind === 'favorites' ? <FavoritesPage {...props} />

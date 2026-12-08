@@ -10,9 +10,9 @@ import { useToast } from './Toast';
 import { activeTV } from '../tv';
 import { tookNote } from '../took';
 
-export function PlaybackTarget({ devices }: { devices: Device[] }) {
+export function PlaybackTarget({ devices, group = false }: { devices: Device[]; group?: boolean }) {
   const [target, setTarget] = useTarget(devices);
-  return <SpeakerChip devices={devices} value={target} onChange={setTarget} title="播放到" showTitle televisions />;
+  return <SpeakerChip devices={devices} value={target} onChange={setTarget} title="播放到" showTitle televisions group={group} />;
 }
 
 export function Play({ what, title, devices, label }: { what: Playback; title: string; devices: Device[]; label?: string }) {

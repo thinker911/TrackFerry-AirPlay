@@ -57,12 +57,17 @@ export function SwitchOutput({ source, devices, className = 'foot-btn' }: { sour
   const self: Choice[] = selfGroupable
     ? [{ id: source, name: speakerSelf ? deviceTitle(speakerSelf) : tvSelf!.name, icon: speakerSelf ? speakerIcon : outputIcon(tvSelf!.kind), groupable: true, playing: true, output: !!tvSelf, fixed: true }]
     : [];
+  // Only speakers and AirPlay / HomePods synchronize: when the page or a plain television is
+  // playing there is no group to offer, since they cannot take part in it.
   const choices: Choice[] = [
     ...self,
     ...(source !== HERE ? [{ id: HERE, name: hereName, icon: hereIcon, groupable: false, playing: false, output: false }] : []),
     ...connected(devices).filter((d) => d.device_id !== source).map((d) => ({ id: d.device_id, name: deviceTitle(d), icon: speakerIcon, groupable: true, playing: onSpeaker(flows, d.device_id)?.player?.phase === 'playing', output: false })),
     ...televisions.filter((d) => tvTarget(d.id) !== source).map((d) => ({ id: tvTarget(d.id), name: d.name, icon: outputIcon(d.kind), groupable: d.kind === 'airplay', playing: d.playback.phase === 'playing', output: true })),
   ];
+  // Only speakers and AirPlay / HomePods synchronize: when the page or a plain television is
+  // playing there is no group to offer, since neither can take part in it.
+  const canGroup = selfGroupable && choices.filter((d) => d.groupable).length > 1;
   if (!choices.length) return null;
   const blocked = (id: string) => {
     if (id === HERE) return taken ? '' : '正在读取进度…';
@@ -121,12 +126,12 @@ export function SwitchOutput({ source, devices, className = 'foot-btn' }: { sour
         const rowBusy = !!busy;
         return <div className={d.groupable ? 'pick-choice pick-choice-groupable' : 'pick-choice'} key={d.id}>
           <button type="button" className="pick-main" disabled={rowBusy || !!d.fixed || !!why} aria-busy={busy === d.id || undefined} onClick={() => move(d.id)}>
-            <i>{d.icon}</i><span><b>{d.name}</b>{(d.fixed || why || busy === d.id) && <small>{d.fixed ? '正在放 · 已在组里' : busy === d.id ? '正在等它接上…' : why}</small>}</span>
+            <i>{d.icon}</i><span><b>{d.name}</b>{(d.fixed || why || busy === d.id) && <small>{d.fixed ? (canGroup ? '正在放 · 已在组里' : '正在放') : busy === d.id ? '正在等它接上…' : why}</small>}</span>
             {d.playing && <em className="eq" aria-hidden="true"><u /><u /><u /></em>}
             {busy === d.id && <span className="spinner spinner-tiny" />}
           </button>
-          {d.groupable && selected.includes(d.id) && <SyncDelay id={tvID(d.id) || d.id} name={d.name} />}
-          {d.groupable && <button type="button" className="pick-select" disabled={rowBusy || !!d.fixed || !!why} aria-label={d.fixed ? `${d.name}正在放，已在同步组里` : `选择${d.name}加入同步播放`} aria-pressed={d.fixed || selected.includes(d.id)} onClick={() => toggleSelected(d.id)}><span className="pick-radio" /></button>}
+          {canGroup && d.groupable && selected.includes(d.id) && <SyncDelay id={tvID(d.id) || d.id} name={d.name} />}
+          {canGroup && d.groupable && <button type="button" className="pick-select" disabled={rowBusy || !!d.fixed || !!why} aria-label={d.fixed ? `${d.name}正在放，已在同步组里` : `选择${d.name}加入同步播放`} aria-pressed={d.fixed || selected.includes(d.id)} onClick={() => toggleSelected(d.id)}><span className="pick-radio" /></button>}
         </div>;
       })}</div>
       {(() => {
@@ -136,12 +141,8 @@ export function SwitchOutput({ source, devices, className = 'foot-btn' }: { sour
           <StopOthers others={others} />
         </div> : null;
       })()}
-      {choices.some((d) => d.groupable) && <div className="pick-group-foot">
-        <small>{!selected.length
-          ? '点设备名称可单独投放；点右侧圆圈可加入同步播放'
-          : selected.length === 1 && selfGroupable
-            ? '正在放的这台已算在组里：再勾一台就能同步；只点设备名字则换过去单放'
-            : `已选择 ${selected.length} 台小爱音箱 / HomePod · 点「延时」可单独微调`}</small>
+      {canGroup && <div className="pick-group-foot">
+        <small>{selected.length < 2 ? '正在放的这台已在组里：再勾一台就能同步' : `已选择 ${selected.length} 台音箱 · 点「延时」可单独微调`}</small>
         <button type="button" className="btn btn-primary" disabled={!!busy || selected.length < 2} onClick={moveGroup}>{busy === 'group' ? '正在同步投放…' : selected.length < 2 ? '再选一台才能同步' : `确定同步投放（${selected.length} 台）`}</button>
       </div>}
     </Sheet>}

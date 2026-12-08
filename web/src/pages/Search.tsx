@@ -154,7 +154,7 @@ export function Search({ devices, navigate }: { devices: Device[]; navigate: Nav
   return (
     <div className="search">
       <div className="search-top">
-        <header><h1>搜索</h1><SpeakerChip devices={devices} value={target} onChange={setTarget} title="播放到" showTitle televisions /></header>
+        <header><h1>搜索</h1><SpeakerChip devices={devices} value={target} onChange={setTarget} title="播放到" showTitle televisions group /></header>
         <form role="search" className="search-box glass" onSubmit={(e) => { e.preventDefault(); ask(); if (fresh && !tracks.length) setSide('online'); input.current?.blur(); }}>
           <svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M13 13l5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
           <input ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="歌名、歌手、专辑" enterKeyHint="search" autoComplete="off" autoCorrect="off" aria-label="搜索曲库和在线源" maxLength={100} />
