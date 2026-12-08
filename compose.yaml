@@ -1,0 +1,107 @@
+# TrackFerry 部署文件。改好标着【改】的地方，然后执行：
+#
+#   docker compose up -d --build
+#   docker compose logs trackferry                    # 最后一段是首次登录用的初始化码
+#   docker exec trackferry /trackferry setup-code     # 只看初始化码
+#
+# 逐步说明和常见问题：docs/deployment.md　全部配置项：docs/configuration.md
+name: trackferry
+
+services:
+  trackferry:
+    # 已发布的主程序镜像：带 HomePod / HomePod mini 的 AirPlay 支持，并自带 FFmpeg，
+    # 音箱放不了无损时可以打开“无损转 MP3”（小爱转码）。amd64 / arm64 双架构，启动时自动拉取。
+    image: thinker91130/trackferry-airplay:1.1.3
+    container_name: trackferry
+    restart: unless-stopped
+    depends_on:
+      - airplay
+
+    # 直接使用 NAS 的网络：连本机的飞牛音乐最省事，也不用映射端口。
+    # NAS 开着防火墙时，要放行给局域网：18561/TCP（音箱取歌、网页），
+    # 用电视端还要放行 18562/TCP（电视连接）和 5353/UDP（电视自动找到 NAS）；投放到 DLNA 还要放行 1900/UDP。
+    network_mode: host
+
+    environment:
+      TZ: Asia/Shanghai
+      # 【改】这台 NAS 的局域网地址。音箱从这里取歌，不能写 127.0.0.1 或 localhost
+      TRACKFERRY_URL: "http://192.168.1.10:18561"
+      # 监听端口。被占用时换一个，上面地址里的端口要一起改
+      TRACKFERRY_LISTEN: ":18561"
+      # 电视端连接端口（加密，和上面不是同一个）。被占用时换一个；不用电视就改成 "off"，
+      # 同时关掉局域网广播。从 1.6.0 及更早升级时，把这一行补进自己的 compose 文件
+      TRACKFERRY_TV_LISTEN: ":18562"
+      # 允许设为“接管”的音箱：* 是全部；也可以写名字的一部分，逗号分隔，如 "书房,客厅"
+      # 这里只是放行，要不要接管在管理页里逐台选
+      TRACKFERRY_TAKEOVER: "*"
+      # 投放到局域网里的 DLNA、Chromecast 和 HomePod 设备（在“更多 → 电视和投放”里打开）。不用就改成 "off"
+      TRACKFERRY_CAST: "on"
+      # NAS 本机 AirPlay 桥接服务；与主程序共用 host 网络，不依赖手机
+      TRACKFERRY_AIRPLAY_URL: "http://127.0.0.1:8765"
+      # 每天去 GitHub 看有没有新版本，不会自己安装。不需要就改成 "off"
+      TRACKFERRY_UPDATE_CHECK: "on"
+      # 程序用哪个普通身份运行，data 会在启动时自动改成它的。一般不用改；
+      # 想让 NAS 上的某个用户能看 data，就填那个用户 id -u 和 id -g 的结果
+      # PUID: "1000"
+      # PGID: "1001"
+
+    volumes:
+      # 数据库、登录凭据和设置都在这里。升级、重建容器都不会丢，备份也只需要备份它
+      - ./data:/data
+      # 可选：不用飞牛音乐时，只读挂载音乐文件夹当曲库（连了飞牛就以飞牛为准，这里不读）。
+      # 去掉下一行开头的 # 并改成你的路径，末尾的 :ro 别删；有几个文件夹就挂到 /music 下的不同名字，
+      # 比如 /vol2/1000/Live:/music/现场:ro。读标签、内嵌封面、同目录的 cover.jpg 和 .lrc 歌词，
+      # 挂好后在“设置 → 音乐文件夹”看扫描结果
+      # - /vol1/1000/Music:/music:ro
+      # 可选：听过的线上歌放到别的盘（比如机械盘），不写就放在 data/cache。
+      # 只用它里面的 trackferry 文件夹，别的内容不动
+      # - /vol2/1000/Cache:/cache
+
+    # 安全限制，保持不动：容器内文件只读、不允许提升权限。
+    # 下面四项特权只在启动的一瞬间用：把 data 交给普通身份，再切换成它。之后程序不是 root，也没有任何特权
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+
+    # 停止时留出时间，把音箱音量恢复好
+    stop_grace_period: 20s
+    # 日志最多占 30 MB
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # HomePod / HomePod mini AirPlay 音频桥。主程序仍是 Go 容器，
+  # pyatv 独立运行；通过 RAOP 从 NAS 直接推送音频。
+  airplay:
+    # 桥接镜像：独立仓库，amd64 + arm64，自带 FFmpeg 转码，启动时自动拉取。
+    # 自己改了 airplay/ 代码：docker build -f build/Dockerfile.airplay -t thinker91130/trackferry-airplay-bridge:1.1.3 .
+    image: thinker91130/trackferry-airplay-bridge:1.1.3
+    container_name: trackferry-airplay
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      AIRPLAY_HOST: "127.0.0.1"
+      AIRPLAY_PORT: "8765"
+      AIRPLAY_STORAGE: "/data/airplay/pyatv.conf"
+      # 可选：HomePod 的 AirPlay 密码；不需要密码时留空或删除
+      AIRPLAY_PASSWORD: ""
+      # 可选：网络里 mDNS 不通（多网卡 / VLAN / 桥接报"搜不到设备"）时，
+      # 直接把 HomePod 的 IP 填进来，桥接就不靠广播去找它了。多个用逗号分隔。
+      AIRPLAY_HOSTS: ""
+      # 桥接已经推送、但音箱还没播出来的时间。网页进度比声音快就调大（毫秒）。
+      AIRPLAY_LATENCY_MS: "2000"
+      # 默认不转码（音频地址直接交给 pyatv）。某些固件放 FLAC 到 40 秒左右会卡、
+      # 或播放页的「HomePod 转码」开关想默认打开时，改成 "1"：桥接用 FFmpeg 解成 PCM 无损推流。
+      AIRPLAY_TRANSCODE: "0"
+    volumes:
+      # 只挂载 AirPlay 凭据目录，不让桥接容器读取 TrackFerry 其它数据
+      - ./data/airplay:/data/airplay
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    cap_add: [DAC_OVERRIDE]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }

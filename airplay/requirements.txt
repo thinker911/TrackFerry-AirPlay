@@ -1,0 +1,7 @@
+pyatv==0.18.0
+aiohttp==3.13.2
+# pyatv 0.18.0 still calls SRPClientSession(context, private) positionally; srptools 2.x
+# only accepts "private" as a keyword argument, so HAP pairing dies with
+# "SRPClientSession.__init__() takes 2 positional arguments but 3 were given".
+srptools==1.0.1
+six
