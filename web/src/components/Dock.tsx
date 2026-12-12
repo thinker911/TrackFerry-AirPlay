@@ -9,6 +9,7 @@ import { SwitchOutput } from './SwitchOutput';
 import { Jelly } from './jelly';
 import { commandTV, tvID, useTVOutputs } from '../tv';
 import { onDeck, useLive } from '../live';
+import { onScroll, scrollAt, scrollHome } from '../scroll';
 
 type Nav = (p: Place) => void;
 const draw = (d: string) => <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
@@ -104,10 +105,10 @@ export function Dock({ page, devices, navigate, dot }: { page: Page; devices: De
 
   useEffect(() => {
     setSmall(false);
-    let last = Math.max(0, scrollY), run = 0, still = 0;
+    let last = Math.max(0, scrollAt()), run = 0, still = 0;
     document.documentElement.classList.toggle('under', last > 8);
     const f = () => {
-      const y = Math.max(0, scrollY), d = y - last;
+      const y = Math.max(0, scrollAt()), d = y - last;
       document.documentElement.classList.toggle('under', y > 8);
       // A glass bar keeps looking at the page while it moves: on a slow GPU (a television) the snapshot
       // it reads stays behind, and the rows that already scrolled away sit in it for a second. Solid
@@ -120,8 +121,8 @@ export function Dock({ page, devices, navigate, dot }: { page: Page; devices: De
       if (y < 40 || run < -24) setSmall(false);
       else if (run > 36) setSmall(true);
     };
-    addEventListener('scroll', f, { passive: true });
-    return () => { removeEventListener('scroll', f); clearTimeout(still); document.documentElement.classList.remove('scrolling'); };
+    const off = onScroll(f);
+    return () => { off(); clearTimeout(still); document.documentElement.classList.remove('scrolling'); };
   }, [page]);
 
   const shown = over ?? at;
@@ -186,7 +187,7 @@ export function Dock({ page, devices, navigate, dot }: { page: Page; devices: De
     if (a) jelly.current!.go(a.offsetLeft, a.offsetWidth);
     else lens.current!.style.opacity = '0';
     if (go) navigate({ page: items[i].page });
-    else if (e.type === 'pointerup' && !g.moved && items[i].page === page) scrollTo({ top: 0, behavior: 'smooth' });
+    else if (e.type === 'pointerup' && !g.moved && items[i].page === page) scrollHome(true);
   };
 
   return (
@@ -201,7 +202,7 @@ export function Dock({ page, devices, navigate, dot }: { page: Page; devices: De
               e.preventDefault();
               if (skip.current) { skip.current = false; return; }
               if (folded) { setSmall(false); return; }
-              if (page === t.page) scrollTo({ top: 0, behavior: 'smooth' });
+              if (page === t.page) scrollHome(true);
               navigate({ page: t.page });
             }}>
             {t.icon}<span>{t.label}</span>{t.page === 'more' && dot && <i className="dot" aria-label="需要处理" />}

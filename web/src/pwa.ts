@@ -41,6 +41,7 @@ function measure() {
 let nudged = 0;
 function nudge() {
   if (Date.now() - nudged < 1000) return;
+  if (matchMedia('(min-width: 761px)').matches) return; // 宽屏滚的是内容列，不是文档
   nudged = Date.now();
   const root = document.documentElement, y = scrollY;
   root.style.minHeight = 'calc(100% + 1px)';

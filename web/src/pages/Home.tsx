@@ -29,6 +29,7 @@ import { clock, day, deviceTitle, length, singer } from '../copy';
 import type { Place } from '../nav';
 import { line, ms, outcome, pushed, stopLabel, tally } from '../route';
 import { fishPicture, songPicture, useWater } from '../stage/Stage';
+import { scrollBy, scrollHome } from '../scroll';
 
 const PAGE = 50;
 /** Rows of the log shown at once. */
@@ -307,7 +308,7 @@ export function Home({ devices, navigate, onRelink }: HomeProps) {
     setPage(n);
     if (phone) { log.current?.closest('.sheet-body')?.scrollTo({ top: 0 }); return; }
     const top = log.current?.getBoundingClientRect().top ?? 0;
-    if (top < 0) scrollTo({ top: scrollY + top - 88 });
+    if (top < 0) scrollBy(top - 88);
   };
   const pick = (c: Scene) => setCard(c);
   // Played again from its card: the card and the log close, the page shows what now plays.
@@ -315,7 +316,7 @@ export function Home({ devices, navigate, onRelink }: HomeProps) {
     setCard(null);
     setHistory(false);
     setTried(null);
-    scrollTo({ top: 0, behavior: 'smooth' });
+    scrollHome(true);
     if (speaker) say({ tone: 'ok', text: `已送往${where}${tookNote()}` });
   };
 

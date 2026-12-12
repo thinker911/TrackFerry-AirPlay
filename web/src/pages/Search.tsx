@@ -10,6 +10,7 @@ import { SourceIcon } from '../components/SourceIcon';
 import { SpeakerChip } from '../components/SpeakerChip';
 import { useToast } from '../components/Toast';
 import { deviceTitle, length, singer } from '../copy';
+import { scrollHome } from '../scroll';
 import { connected, HERE } from '../ear';
 import { useTarget } from '../outputs';
 import { hereSong, onlineHere, trackHere, useHere } from '../here';
@@ -89,7 +90,7 @@ export function Search({ devices, navigate }: { devices: Device[]; navigate: Nav
     setWords(next);
     write(WORDS, next);
   };
-  const look = (w: string) => { setQ(w); ask(w); scrollTo(0, 0); };
+  const look = (w: string) => { setQ(w); ask(w); scrollHome(); };
 
   const remember = (s: Song) => {
     const next = [s, ...sent.filter((x) => x.key !== s.key)].slice(0, 12);

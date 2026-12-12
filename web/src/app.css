@@ -896,10 +896,23 @@ button.quality { cursor: pointer; } button.quality:hover { color: var(--ink2); b
 /* ---- the bar of a wide screen ---- */
 .deskbar { display: none; }
 @media (min-width: 761px) {
-  /* The band the bar sits in is a full-width shelf of its own colour: the page slides under one static
-     opaque strip, so a card that fails to repaint can leave nothing visible beside the capsule. */
-  .deskbar { display: block; position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; padding: 14px 24px 18px; pointer-events: none; background: linear-gradient(180deg, rgb(10 16 19 / .96), rgb(10 16 19) 10%); }
-  .shell:has(.deskbar .nowbar) { padding-bottom: 118px; }
+  /* A wide screen scrolls the column, not the document, and the column stops above the bar. Nothing
+     passes behind the bar, so it can stay transparent: a television's GPU kept the rows that had
+     already gone as a stale strip beside the capsule, and there is now nothing there to keep. */
+  .shell { display: flex; flex-direction: column; height: 100svh; }
+  .shell > .content { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: clip; scrollbar-width: thin; scrollbar-color: rgb(246 243 236 / .25) transparent; overscroll-behavior-y: contain;
+    /* Rows dissolve at both edges instead of being cut in half by a strip of colour. */
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 20px, #000 calc(100% - 14px), transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 20px, #000 calc(100% - 14px), transparent 100%); }
+  /* The front is a row of its own too, so neither end of the page paints over moving rows: the front
+     keeps the page's own colour while scrolling instead of turning into a solid strip. */
+  .topbar { position: static; inset: auto; flex: none; padding: 18px var(--gut) 14px; }
+  .topbar.solid { background: none; }
+  .at-library .content, .at-speakers .content, .at-account .content, .at-welcome .content,
+  .at-search .content, .at-more .content { padding-top: 26px; }
+  .deskbar { display: block; flex: none; padding: 14px 24px 18px; pointer-events: none; }
+  .at-home .home, .at-home .scene { height: 100%; }
+  .play-state { bottom: 112px; }
   .deskbar .nowbar { position: relative; display: flex; align-items: center; gap: 4px; width: min(640px, 100%); margin: 0 auto; height: 64px; padding: 0 12px 0 10px; border-radius: 32px; pointer-events: auto; animation: rise .5s var(--out); }
   .deskbar .nowbar-song { flex: 1; min-width: 0; height: 64px; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; text-align: left; color: inherit; cursor: pointer; }
   .deskbar .nowbar .cover { flex: none; width: 44px; border-radius: 12px; } .deskbar .nowbar-song span { min-width: 0; }

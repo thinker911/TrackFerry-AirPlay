@@ -18,6 +18,7 @@ import { explainSync, timeAgo } from '../copy';
 import fish from '../assets/brand/fish-mark.webp';
 import word from '../assets/brand/wordmark.svg';
 import './settings.css';
+import { onScroll, scrollBox } from '../scroll';
 
 const parts = [['feiniu', '飞牛音乐'], ['folder', '音乐文件夹'], ['xiaomi', '小米账号'], ['listen', '听歌识别'], ['sources', '线上音源'], ['playing', '连续播放'], ['home', 'Home Assistant'], ['password', '管理密码'], ['about', '关于']] as const;
 type Part = (typeof parts)[number][0];
@@ -67,13 +68,13 @@ export function Account({ account, build, startScanning, onChanged, onLogout }: 
   const [at, setAt] = useState<Part>('feiniu');
   useEffect(() => {
     const f = () => {
-      const tops = parts.map(([p]) => [p, document.getElementById(`set-${p}`)?.getBoundingClientRect().top ?? 1e6] as const);
-      const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4 && scrollY > 0;
-      setAt(scrollY < 8 ? 'feiniu' : end ? 'about' : (tops.filter(([, y]) => y < innerHeight * .35).at(-1)?.[0] ?? 'feiniu'));
+      const box = scrollBox();
+      const tops = parts.map(([p]) => [p, (document.getElementById(`set-${p}`)?.getBoundingClientRect().top ?? 1e6) - box.top] as const);
+      const end = box.at + box.height >= box.total - 4 && box.at > 0;
+      setAt(box.at < 8 ? 'feiniu' : end ? 'about' : (tops.filter(([, y]) => y < box.height * .35).at(-1)?.[0] ?? 'feiniu'));
     };
     f();
-    addEventListener('scroll', f, { passive: true });
-    return () => removeEventListener('scroll', f);
+    return onScroll(f);
   }, []);
   const go = (p: Part) => document.getElementById(`set-${p}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 

@@ -6,6 +6,7 @@ import { Login, Setup } from './pages/Auth';
 import { Home } from './pages/Home';
 import { Brand } from './components/Mark';
 import { DeskBar, Dock } from './components/Dock';
+import { onScroll, scrollAt, scrollHome } from './scroll';
 import { Fish } from './components/Fish';
 import { HereSaid } from './components/HereSaid';
 import { Signature } from './components/Signature';
@@ -103,7 +104,7 @@ function Inner() {
     const go = () => ready(p.page).then(() => morph(() => {
       setScanOnAccount(scan);
       setPlace(p);
-      scrollTo(0, 0);
+      scrollHome();
     }, from));
     if (location.hash !== href(p)) history.pushState(null, '', href(p));
     go();
@@ -120,9 +121,9 @@ function Inner() {
 
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const f = () => setScrolled(scrollY > 24);
-    addEventListener('scroll', f, { passive: true });
-    return () => removeEventListener('scroll', f);
+    const f = () => setScrolled(scrollAt() > 24);
+    f();
+    return onScroll(f);
   }, []);
 
   if (fatal) {
