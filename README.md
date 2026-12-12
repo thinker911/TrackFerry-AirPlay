@@ -32,7 +32,7 @@
 > **本仓库是 TrackFerry 的 AirPlay 分支**，基于上游 [`madrays/trackferry`](https://github.com/madrays/trackferry) `v1.11.1` 派生。
 > 相对上游新增：HomePod 全系投放桥接、多设备同步投放与每台延时微调、全局 HomePod 转码开关、版本单一来源。
 > 上游已更新到 `v1.19.2`，本分支尚未合入 `1.12`–`1.19` 的改动。
-> 全部改动见 [Release 1.1.15](https://github.com/thinker911/TrackFerry-AirPlay/releases/tag/v1.1.15) · HomePod 部署见 [docs/airplay.md](docs/airplay.md)。
+> 全部改动见 [Release 1.1.16](https://github.com/thinker911/TrackFerry-AirPlay/releases/tag/v1.1.16) · HomePod 部署见 [docs/airplay.md](docs/airplay.md)。
 
 <br>
 
@@ -147,13 +147,13 @@ TrackFerry 住在你的 NAS 里。小爱音箱、电视、DLNA 功放、Chromeca
 
 ```sh
 mkdir -p trackferry && cd trackferry
-unzip /path/to/TrackFerry-AirPlay-1.1.15.zip
-cp TrackFerry-AirPlay-1.1.15/compose.yaml .
+unzip /path/to/TrackFerry-AirPlay-1.1.16.zip
+cp TrackFerry-AirPlay-1.1.16/compose.yaml .
 ```
 
 > 两个镜像都在 Docker Hub 上，启动时自动拉取，不用在这台机器上编译：
-> 主程序 `thinker91130/trackferry-airplay:1.1.15`（带 HomePod / HomePod mini 支持，自带 FFmpeg，可以开“无损转 MP3”），
-> 桥接 `thinker91130/trackferry-airplay-bridge:1.1.15`。amd64 和 arm64 都有。
+> 主程序 `thinker91130/trackferry-airplay:1.1.16`（带 HomePod / HomePod mini 支持，自带 FFmpeg，可以开“无损转 MP3”），
+> 桥接 `thinker91130/trackferry-airplay-bridge:1.1.16`。amd64 和 arm64 都有。
 > HomePod 默认不转码；播放页的“切换输出”里有一个全局的“HomePod 转码”开关，放 FLAC 卡住时打开即可。
 
 **2. 修改地址**

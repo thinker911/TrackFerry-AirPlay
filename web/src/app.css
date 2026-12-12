@@ -910,10 +910,11 @@ button.quality { cursor: pointer; } button.quality:hover { color: var(--ink2); b
   .topbar.solid { background: none; }
   .at-library .content, .at-speakers .content, .at-account .content, .at-welcome .content,
   .at-search .content, .at-more .content { padding-top: 26px; }
-  .deskbar { display: block; flex: none; padding: 14px 24px 18px; pointer-events: none; }
+  .deskbar { display: block; flex: none; padding: 40px 24px 0; pointer-events: none; }
+  .shell > .deskbar:last-child { padding-bottom: 40px; }
   /* The mark is the last line of every page, under the bar. The old -60px pull laid it across the
      capsule: the credit showed inside the pill and its GitHub link took the clicks meant for play. */
-  .colophon, .at-home .colophon, .at-say .colophon, .at-flow .colophon, .at-tv .colophon { flex: none; margin-top: 0; padding: 0 var(--gut) 8px; background: none; }
+  .colophon, .at-home .colophon, .at-say .colophon, .at-flow .colophon, .at-tv .colophon { flex: none; display: flex; align-items: center; justify-content: center; height: 40px; margin-top: 0; padding: 0 var(--gut); background: none; }
   .colophon .sig { padding: 4px 8px; }
   .at-home .home, .at-home .scene { height: 100%; }
   .play-state { bottom: 112px; }

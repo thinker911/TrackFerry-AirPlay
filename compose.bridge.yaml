@@ -21,7 +21,7 @@ services:
 
   relay:
     # 与主服务同一个镜像，relay 只是它的另一个子命令
-    image: thinker91130/trackferry-airplay:1.1.15
+    image: thinker91130/trackferry-airplay:1.1.16
     container_name: trackferry-relay
     command: ["relay"]
     depends_on: [trackferry]
