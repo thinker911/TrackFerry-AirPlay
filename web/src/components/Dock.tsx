@@ -100,18 +100,24 @@ export function Dock({ page, devices, navigate, dot }: { page: Page; devices: De
 
   useEffect(() => {
     setSmall(false);
-    let last = Math.max(0, scrollY), run = 0;
+    let last = Math.max(0, scrollY), run = 0, still = 0;
     document.documentElement.classList.toggle('under', last > 8);
     const f = () => {
       const y = Math.max(0, scrollY), d = y - last;
       document.documentElement.classList.toggle('under', y > 8);
+      // A glass bar keeps looking at the page while it moves: on a slow GPU (a television) the snapshot
+      // it reads stays behind, and the rows that already scrolled away sit in it for a second. Solid
+      // for the length of the scroll, glass again once the page settles.
+      document.documentElement.classList.add('scrolling');
+      clearTimeout(still);
+      still = window.setTimeout(() => document.documentElement.classList.remove('scrolling'), 150);
       last = y;
       run = Math.sign(d) === Math.sign(run) ? run + d : d;
       if (y < 40 || run < -24) setSmall(false);
       else if (run > 36) setSmall(true);
     };
     addEventListener('scroll', f, { passive: true });
-    return () => removeEventListener('scroll', f);
+    return () => { removeEventListener('scroll', f); clearTimeout(still); document.documentElement.classList.remove('scrolling'); };
   }, [page]);
 
   const shown = over ?? at;

@@ -151,6 +151,27 @@ def identify(config) -> str:
     return str(config.identifier or config.address).lower()
 
 
+def hardware(config) -> set[str]:
+    """The ids the speaker's own services carry; empty when this scan only saw an address."""
+    return {str(getattr(service, "identifier", "") or "").lower() for service in config.services} - {""}
+
+
+def is_same_device(a, b) -> bool:
+    """One speaker, however mDNS named it this time.
+
+    mDNS sometimes reports the identifier and sometimes only the address, which made `identify` hand out
+    two keys for one HomePod: it then showed up twice until the device TTL ran out.
+    """
+    ids_a, ids_b = hardware(a), hardware(b)
+    if ids_a and ids_b:
+        return bool(ids_a & ids_b)
+    if str(getattr(a, "address", "")) == str(getattr(b, "address", "")):
+        return True
+    _, model_a = is_homepod(a)
+    _, model_b = is_homepod(b)
+    return model_a == model_b and str(getattr(a, "name", "")).strip().lower() == str(getattr(b, "name", "")).strip().lower()
+
+
 def protocol_name(service) -> str:
     protocol = getattr(service, "protocol", None)
     return str(getattr(protocol, "name", protocol)).lower()
@@ -228,6 +249,16 @@ async def scan_devices(force: bool = False) -> list[dict]:
             if not homepod or not any("raop" in name for name in protocols):
                 continue
             ident = identify(config)
+            # The same speaker under a new key: keep the row it already has — and the session or stream
+            # hanging off that key — instead of listing one HomePod twice.
+            old = next((i for i, seen in DEVICES.items() if i != ident and is_same_device(seen, config)), "")
+            if old:
+                DEVICES[old] = config
+                DEVICE_SEEN[old] = time.monotonic()
+                DEVICES.pop(ident, None)
+                DEVICE_SEEN.pop(ident, None)
+                found += 1
+                continue
             DEVICES[ident] = config
             DEVICE_SEEN[ident] = time.monotonic()
             found += 1

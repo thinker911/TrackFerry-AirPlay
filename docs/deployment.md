@@ -13,7 +13,7 @@
 
 在 NAS 上新建一个目录，例如 `/vol1/1000/Docker/trackferry`，只放一个 `compose.yaml` 就行，不需要源码、也不需要在这台机器上编译。
 
-两个镜像都在 Docker Hub：主程序 `thinker91130/trackferry-airplay:1.1.11`（amd64 与 arm64 双架构，带 HomePod / HomePod mini 的 AirPlay 支持，自带 FFmpeg，可以开“无损转 MP3”）；HomePod 的桥接是独立的仓库 `thinker91130/trackferry-airplay-bridge:1.1.11`（自带 FFmpeg 转码）。启动时自动拉取。
+两个镜像都在 Docker Hub：主程序 `thinker91130/trackferry-airplay:1.1.12`（amd64 与 arm64 双架构，带 HomePod / HomePod mini 的 AirPlay 支持，自带 FFmpeg，可以开“无损转 MP3”）；HomePod 的桥接是独立的仓库 `thinker91130/trackferry-airplay-bridge:1.1.12`（自带 FFmpeg 转码）。启动时自动拉取。
 
 要改代码自己构建，才需要整个源码包，见文末「从源码构建」。
 

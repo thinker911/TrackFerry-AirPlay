@@ -578,6 +578,12 @@ a.lib-search { display: flex; align-items: center; gap: 11px; min-height: 52px; 
 /* ---- the page behind a pane ---- */
 .gl.under .at-home .dock-glass { -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); background: rgb(14 22 26 / .16); }
 .bend .shell .dock-glass, .bend .shell:not(.at-home) .dock-glass, .bend.under .at-home .dock-glass { -webkit-backdrop-filter: none; backdrop-filter: var(--bend, blur(6px)); background: linear-gradient(180deg, rgb(255 255 255 / .1), rgb(255 255 255 / .03) 45%, rgb(255 255 255 / .06)), rgb(12 20 24 / .22); box-shadow: var(--rim); }
+/* A television's GPU does not clear this fixed layer: the switch icon, re-laid out every time the song
+   changes, stayed painted beside itself as dead copies, and the rows behind it sat inside the glass.
+   The wide bar now has its own colour and reads nothing from behind, so there is no stale copy to keep.
+   The phone bar keeps its glass and only goes solid while the page moves. */
+.shell:not(.at-home) .deskbar .dock-glass.nowbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(14 22 26 / .72); }
+html.scrolling .shell:not(.at-home) .dock .dock-glass.nowbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(14 22 26 / .5); }
 
 
 /* ---- the drop (components/jelly.ts): grey while it lies, clear and bulging while it moves ---- */
@@ -890,7 +896,7 @@ button.quality { cursor: pointer; } button.quality:hover { color: var(--ink2); b
 /* ---- the bar of a wide screen ---- */
 .deskbar { display: none; }
 @media (min-width: 761px) {
-  .deskbar { display: block; position: fixed; z-index: 30; left: 50%; bottom: 18px; width: min(640px, calc(100% - 48px)); transform: translateX(-50%); }
+  .deskbar { display: block; position: fixed; z-index: 30; left: 0; right: 0; margin-inline: auto; bottom: 18px; width: min(640px, calc(100% - 48px)); }
   .shell:has(.deskbar .nowbar) { padding-bottom: 96px; }
   .deskbar .nowbar { position: relative; display: flex; align-items: center; gap: 4px; height: 64px; padding: 0 12px 0 10px; border-radius: 32px; animation: rise .5s var(--out); }
   .deskbar .nowbar-song { flex: 1; min-width: 0; height: 64px; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; text-align: left; color: inherit; cursor: pointer; }
