@@ -48,7 +48,7 @@
 
 有些型号（L05B、L05C、LX05、LX06、L16A）放不了 FLAC 等无损格式，取了流也不出声。给这台音箱打开“无损转 MP3”后，曲库里的无损歌（flac、wav、ape、aiff、wv、dsf、dff）先在 NAS 上转成 320k MP3 再交给它，其他格式照原样放。
 
-- 需要 ffmpeg。默认镜像不带，换成 `madrays/trackferry:ffmpeg`（或 `1.10-ffmpeg`、`1.10.0-ffmpeg`），约 220 MB，只在 Docker Hub 上。本分支的 `thinker91130/trackferry-airplay:1.1.12` 默认就带 ffmpeg，不需要再换镜像。这个镜像不在设置页一键更新，用 `docker compose pull && docker compose up -d --build` 更新。不用 Docker 的，装好 ffmpeg 放进 PATH 或用 `TRACKFERRY_FFMPEG` 指定。
+- 需要 ffmpeg。默认镜像不带，换成 `madrays/trackferry:ffmpeg`（或 `1.10-ffmpeg`、`1.10.0-ffmpeg`），约 220 MB，只在 Docker Hub 上。本分支的 `thinker91130/trackferry-airplay:1.1.13` 默认就带 ffmpeg，不需要再换镜像。这个镜像不在设置页一键更新，用 `docker compose pull && docker compose up -d --build` 更新。不用 Docker 的，装好 ffmpeg 放进 PATH 或用 `TRACKFERRY_FFMPEG` 指定。
 - 没转过的歌第一次要等几秒才出声，ARM 小盒子可能十几秒，最多等 90 秒；同一时间只转一首，占一个 CPU 核。下一首会提前转好，转过的直接放。
 - 转不成（超时、源文件读不到、ffmpeg 报错）就照常放原文件，原因写在这首歌的“链路”里。
 - MP3 是有损的。音箱能放无损的就别开。

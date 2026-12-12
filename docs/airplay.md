@@ -50,10 +50,10 @@ pyatv identifies first-generation HomePod, HomePod mini and second-generation Ho
 
 Both images are published and are pulled by the supplied Compose file, so the deployment directory only needs `compose.yaml`:
 
-- `thinker91130/trackferry-airplay:1.1.12` — the main application, built from this source tree. It contains the Go-side AirPlay changes (`internal/cast/airplay.go`) and ships FFmpeg, so the "lossless to MP3" switch for speakers that cannot play FLAC is available. `linux/amd64` and `linux/arm64`.
-- `thinker91130/trackferry-airplay-bridge:1.1.12` — the pyatv companion, in its own repository. FFmpeg included for format conversion. `linux/amd64` and `linux/arm64`.
+- `thinker91130/trackferry-airplay:1.1.13` — the main application, built from this source tree. It contains the Go-side AirPlay changes (`internal/cast/airplay.go`) and ships FFmpeg, so the "lossless to MP3" switch for speakers that cannot play FLAC is available. `linux/amd64` and `linux/arm64`.
+- `thinker91130/trackferry-airplay-bridge:1.1.13` — the pyatv companion, in its own repository. FFmpeg included for format conversion. `linux/amd64` and `linux/arm64`.
 
-Run `docker compose up -d`. The published upstream image `madrays/trackferry` does **not** contain the Go-side AirPlay changes, so pointing the service at it would silently hide HomePod from the output list. To build either image from source instead, use `build/Dockerfile.release` or `build/Dockerfile.ffmpeg` for the main application and `docker build -f build/Dockerfile.airplay -t thinker91130/trackferry-airplay-bridge:1.1.12 .` for the companion.
+Run `docker compose up -d`. The published upstream image `madrays/trackferry` does **not** contain the Go-side AirPlay changes, so pointing the service at it would silently hide HomePod from the output list. To build either image from source instead, use `build/Dockerfile.release` or `build/Dockerfile.ffmpeg` for the main application and `docker build -f build/Dockerfile.airplay -t thinker91130/trackferry-airplay-bridge:1.1.13 .` for the companion.
 
 Both containers use host networking for Bonjour discovery; the companion's HTTP listener is loopback-only.
 

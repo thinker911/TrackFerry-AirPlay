@@ -25,33 +25,37 @@ function NowBar({ devices, navigate, wide }: { devices: Device[]; navigate: Nav;
   const h = useHere();
   const { flows } = useLive();
   // The same output as 此刻: the pick when it has a song, else one that plays (see output-rule.ts).
-  const { shown, bar: d, pick } = useStage(devices);
+  const { shown, outputs, bar: d, pick } = useStage(devices);
   const [busy, setBusy] = useState(false);
   const televisions = useTVOutputs();
-  if (!d) return null;
+  // Nothing playing still keeps the bar: it says which output is chosen and holds the switch,
+  // instead of the page losing its player the moment the queue ends.
+  const at = d ?? outputs.find((o) => o.id === shown);
+  if (!at) return null;
+  const idle = !d;
   const press = async (a: 'play' | 'pause' | 'next') => {
-    if (d.id === HERE) { if (a === 'next') here.next(); else here.toggle(); return; }
+    if (at.id === HERE) { if (a === 'next') here.next(); else here.toggle(); return; }
     setBusy(true);
-    const tv = televisions.find((item) => item.id === tvID(d.id));
-    await (tv ? commandTV(tv.id, { action: a, revision: tv.playback.revision, entry: tv.playback.entry }) : api.press(d.id, a)).catch(() => {});
+    const tv = televisions.find((item) => item.id === tvID(at.id));
+    await (tv ? commandTV(tv.id, { action: a, revision: tv.playback.revision, entry: tv.playback.entry }) : api.press(at.id, a)).catch(() => {});
     setBusy(false);
   };
-  const tvOf = televisions.find((item) => item.id === tvID(d.id));
-  const level = d.id === HERE ? (h.canVolume ? h.volume : null) : tvOf ? tvOf.playback.volume ?? null : onDeck(flows, d.id)?.player?.volume ?? null;
+  const tvOf = televisions.find((item) => item.id === tvID(at.id));
+  const level = at.id === HERE ? (h.canVolume ? h.volume : null) : tvOf ? tvOf.playback.volume ?? null : onDeck(flows, at.id)?.player?.volume ?? null;
   const turn = (v: number) => {
-    if (d.id === HERE) here.volume(v);
+    if (at.id === HERE) here.volume(v);
     else if (tvOf) commandTV(tvOf.id, { action: 'volume', volume: v, revision: tvOf.playback.revision, entry: tvOf.playback.entry }).catch(() => {});
-    else api.press(d.id, 'volume', { volume: v }).catch(() => {});
+    else api.press(at.id, 'volume', { volume: v }).catch(() => {});
   };
   return (
     <div className="nowbar glass dock-glass">
-      <button type="button" className="nowbar-song" onClick={() => { if (shown !== d.id) pick(d.id); navigate({ page: 'home' }); }} aria-label={`正在放${d.title}，打开播放器`}>
-        <Cover cover={d.cover} title={d.title ?? ''} artist={d.artist} /><span><b>{d.title || d.name}</b><small>{d.waiting && d.id !== HERE ? `正在送到${d.name}` : d.title ? d.name : '正在放'}</small></span>
+      <button type="button" className="nowbar-song" onClick={() => { if (shown !== at.id) pick(at.id); navigate({ page: 'home' }); }} aria-label={idle ? `没有在放，打开${at.name}` : `正在放${at.title}，打开播放器`}>
+        <Cover cover={at.cover} title={at.title ?? ''} artist={at.artist} /><span><b>{at.title || at.name}</b><small>{idle ? '没有在放' : at.waiting && at.id !== HERE ? `正在送到${at.name}` : at.title ? at.name : '正在放'}</small></span>
       </button>
-      <SwitchOutput key={d.id} source={d.id} devices={devices} className="nowbar-btn nowbar-switch" />
-      <button type="button" className="nowbar-btn" disabled={busy} onClick={() => press(d.playing ? 'pause' : 'play')} aria-label={d.playing ? '暂停' : '播放'}>{d.waiting ? <span className="spinner spinner-tiny" /> : <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d={d.playing ? 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z' : 'M8 5.2v13.6L19 12z'} /></svg>}</button>
-      <button type="button" className="nowbar-btn nowbar-next" disabled={busy || (d.id === HERE && h.songs.length < 2)} onClick={() => press('next')} aria-label="下一首"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M4 6v12l8-6zM12 6v12l8-6z" /></svg></button>
-      {wide && level !== null && level >= 0 && <Level key={d.id} value={level} onSet={turn} read={tvOf ? () => api.tvVolume(tvOf.id).then((r) => r.volume) : undefined} />}
+      <SwitchOutput key={at.id} source={at.id} devices={devices} className="nowbar-btn nowbar-switch" />
+      <button type="button" className="nowbar-btn" disabled={busy || idle} onClick={() => press(at.playing ? 'pause' : 'play')} aria-label={at.playing ? '暂停' : '播放'}>{at.waiting ? <span className="spinner spinner-tiny" /> : <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d={at.playing ? 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z' : 'M8 5.2v13.6L19 12z'} /></svg>}</button>
+      <button type="button" className="nowbar-btn nowbar-next" disabled={busy || idle || (at.id === HERE && h.songs.length < 2)} onClick={() => press('next')} aria-label="下一首"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M4 6v12l8-6zM12 6v12l8-6z" /></svg></button>
+      {wide && level !== null && level >= 0 && <Level key={at.id} value={level} onSet={turn} read={tvOf ? () => api.tvVolume(tvOf.id).then((r) => r.volume) : undefined} />}
     </div>
   );
 }
