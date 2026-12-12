@@ -136,6 +136,19 @@ func (r *airPlayRenderer) StatusInterval() time.Duration { return 500 * time.Mil
 func (r *airPlayRenderer) SetVolume(ctx context.Context, v int) error {
 	return r.call(ctx, "volume", map[string]int{"value": v}, nil)
 }
+
+// ReadVolume asks the bridge what the speaker's volume is right now. The bridge keeps a
+// cache so status reads stay cheap, which means only an explicit read shows a change made
+// with Siri, the Home app or the speaker itself.
+func (r *airPlayRenderer) ReadVolume(ctx context.Context) (int, error) {
+	var s struct {
+		Volume int `json:"volume"`
+	}
+	if err := r.call(ctx, "volume_read", nil, &s); err != nil {
+		return 0, err
+	}
+	return s.Volume, nil
+}
 func (r *airPlayRenderer) Status(ctx context.Context) (Status, error) {
 	var s struct {
 		State    string `json:"state"`

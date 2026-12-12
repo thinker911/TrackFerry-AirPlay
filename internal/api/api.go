@@ -146,6 +146,7 @@ func (s *Server) Handler() http.Handler {
 	if s.Remote != nil {
 		authed("GET /api/tv/outputs", s.tvOutputs)
 		authed("GET /api/tv/outputs/{id}/snapshot", s.tvSnapshot)
+		authed("GET /api/tv/outputs/{id}/volume", s.tvVolume)
 		authed("POST /api/tv/outputs/{id}/commands", s.tvCommand)
 		authed("POST /api/tv/groups/commands", s.tvGroupCommand)
 		authed("GET /api/tv/outputs/{id}/commands/{command}", s.tvCommandStatus)

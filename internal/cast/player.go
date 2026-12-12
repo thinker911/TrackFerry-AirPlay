@@ -193,6 +193,31 @@ func (p *player) observe(st Status) {
 	}
 }
 
+// volumeReader is implemented by renderers whose volume can be read fresh on demand.
+type volumeReader interface {
+	ReadVolume(ctx context.Context) (int, error)
+}
+
+// refreshVolume asks the device what its volume is now and keeps it as the reported one,
+// so the screens that follow the heartbeat show the same number right afterwards.
+func (p *player) refreshVolume(ctx context.Context) (int, error) {
+	r, ok := p.r.(volumeReader)
+	if !ok {
+		return -1, errors.New("这台设备读不到实时音量")
+	}
+	cctx, cancel := context.WithTimeout(ctx, commandFor)
+	defer cancel()
+	v, err := r.ReadVolume(cctx)
+	if err != nil {
+		return -1, err
+	}
+	v = max(0, min(100, v))
+	p.mu.Lock()
+	p.last.Volume = v
+	p.mu.Unlock()
+	return v, nil
+}
+
 // playback is the TV report; called with mu held.
 func (p *player) playback() tv.Playback {
 	pb := tv.Playback{Revision: p.revision, Entry: p.entry, Count: len(p.queue), Mode: p.mode, Queue: append([]tv.Ref{}, p.queue...)}
@@ -600,7 +625,15 @@ func (p *player) do(ctx context.Context, c tv.Command) error {
 		if c.Volume == nil {
 			return errors.New("没有音量")
 		}
-		return p.r.SetVolume(ctx, *c.Volume)
+		if err := p.r.SetVolume(ctx, *c.Volume); err != nil {
+			return err
+		}
+		// Report the value we just set at once: waiting for the next status read would
+		// show the old number for a moment and make the slider jump back.
+		p.mu.Lock()
+		p.last.Volume = *c.Volume
+		p.mu.Unlock()
+		return nil
 	case "seek":
 		if n == 0 {
 			return errors.New("没有在放的歌")

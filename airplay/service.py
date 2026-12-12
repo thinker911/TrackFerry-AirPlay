@@ -56,9 +56,20 @@ STREAM_STARTED_AT: dict[str, float] = {}
 STREAM_OFFSET_MS: dict[str, int] = {}
 # RAOP has no pause: pausing means dropping the stream and remembering where we were.
 PAUSED_MS: dict[str, int] = {}
-# Cached volume: polling the speaker's volume over HAP every 500 ms interferes with
-# the audio buffer, so only refresh it when nothing is being pushed.
+# Cached volume. Polling HAP every 500 ms interferes with the audio buffer, so the cache
+# is only refreshed when it can be trusted: when we set the volume ourselves, once when a
+# stream starts, every VOLUME_EVERY seconds while that stream plays, and when the page asks
+# for a fresh read (opening the volume panel). An idle speaker is never polled.
 VOLUME: dict[str, int] = {}
+# Setting the volume bumps this. A read that started before the change must not write its
+# (already obsolete) answer back, or the slider jumps away from the value the user just set.
+VOLUME_EPOCH: dict[str, int] = {}
+# When the speaker was last asked, so reads can be spaced out even while they fail.
+VOLUME_READ_AT: dict[str, float] = {}
+VOLUME_READ_LOCKS: dict[str, asyncio.Lock] = {}
+VOLUME_FOLLOW: dict[str, asyncio.Task] = {}
+VOLUME_EVERY = 30.0  # seconds between reads while a stream is playing
+VOLUME_GAP = 1.0  # a fresh read this soon after the last one reuses the cache
 LAST_STATUS_LOG: dict[str, float] = {}
 STREAM_DURATION_MS: dict[str, int] = {}
 PAIRINGS: dict[tuple[str, str], object] = {}
@@ -74,6 +85,66 @@ CONNECT_AFTER: dict[str, float] = {}
 CONNECT_ERRORS: dict[str, str] = {}
 # 每个设备最后一次 load 的请求体，play 在 RAOP 不支持时用它重新推流。
 LAST_LOAD: dict[str, dict] = {}
+
+
+def remember_volume(ident: str, value: int, epoch: int | None = None) -> int:
+    """Store a volume we know is true; a read taken before a newer setting is dropped."""
+    value = max(0, min(100, int(value)))
+    if epoch is not None and VOLUME_EPOCH.get(ident, 0) != epoch:
+        # The user changed the volume while we were asking: their value stands.
+        return VOLUME.get(ident, value)
+    VOLUME[ident] = value
+    VOLUME_READ_AT[ident] = time.monotonic()
+    return value
+
+
+def volume_lock(ident: str) -> asyncio.Lock:
+    return VOLUME_READ_LOCKS.setdefault(ident, asyncio.Lock())
+
+
+async def read_volume(ident: str, atv, gap: float = VOLUME_GAP) -> int:
+    """Ask the speaker what its volume actually is, at most once per `gap` seconds."""
+    cached = VOLUME.get(ident)
+    if cached is not None and time.monotonic() - VOLUME_READ_AT.get(ident, 0.0) < gap:
+        return cached
+    async with volume_lock(ident):
+        cached = VOLUME.get(ident)
+        if cached is not None and time.monotonic() - VOLUME_READ_AT.get(ident, 0.0) < gap:
+            return cached
+        epoch = VOLUME_EPOCH.get(ident, 0)
+        try:
+            value = int(atv.audio.volume)
+        except (AttributeError, TypeError, ValueError) as exc:
+            VOLUME_READ_AT[ident] = time.monotonic()  # do not retry on every status read
+            if cached is None:
+                raise RuntimeError(f"读不到这台 HomePod 的音量：{exc}") from exc
+            LOG.warning("volume read failed, keeping %d: %s: %s", cached, ident, exc)
+            return cached
+        return remember_volume(ident, value, epoch)
+
+
+async def follow_volume(ident: str) -> None:
+    """Keep the cached volume honest while this device plays: now, then every 30 s.
+
+    Cancelled with the stream, so a speaker that is not being pushed to is never asked.
+    A failure is logged and skipped: reading the volume must never disturb playback.
+    """
+    while ident in STREAMS:
+        atv = SESSIONS.get(ident)
+        if atv is not None:
+            try:
+                await read_volume(ident, atv, gap=0)
+            except Exception as exc:
+                LOG.debug("volume follow failed: %s: %s", ident, exc)
+        await asyncio.sleep(VOLUME_EVERY)
+    if VOLUME_FOLLOW.get(ident) is asyncio.current_task():
+        VOLUME_FOLLOW.pop(ident, None)
+
+
+def stop_volume_follow(ident: str) -> None:
+    task = VOLUME_FOLLOW.pop(ident, None)
+    if task is not None and not task.done():
+        task.cancel()
 
 
 def identify(config) -> str:
@@ -257,6 +328,10 @@ async def get_session(ident):
         CONNECT_AFTER.pop(ident, None)
         CONNECT_ERRORS.pop(ident, None)
         SESSIONS[ident] = atv
+        # A fresh session may be a different state entirely: drop the cached volume and
+        # ask again on the next status, so a rebooted speaker cannot keep an old number.
+        VOLUME.pop(ident, None)
+        VOLUME_READ_AT.pop(ident, None)
         return atv
 
 
@@ -309,6 +384,7 @@ async def stream_audio(atv, url: str, content_type: str, metadata: MediaMetadata
 
 
 async def stop_stream(ident: str):
+    stop_volume_follow(ident)
     task = STREAMS.pop(ident, None)
     if task is not None:
         task.cancel()
@@ -339,6 +415,7 @@ async def pause_stream(ident: str) -> int:
     """RAOP cannot pause remotely: remember the position and release the speaker."""
     pos = position_ms(ident)
     PAUSED_MS[ident] = pos
+    stop_volume_follow(ident)
     task = STREAMS.pop(ident, None)
     if task is not None:
         task.cancel()
@@ -410,6 +487,10 @@ async def begin_stream(ident, atv, body):
     STREAM_STATES[ident] = "active"
     task.add_done_callback(lambda done: done.exception() if not done.cancelled() else None)
     STREAMS[ident] = task
+    # The speaker's own volume follows Siri and its touch controls; keep the cache honest
+    # while we are pushing to it, and stop the moment this stream ends.
+    stop_volume_follow(ident)
+    VOLUME_FOLLOW[ident] = asyncio.create_task(follow_volume(ident), name=f"homepod-volume-{ident}")
     mode = "pcm" if transcode or start_ms > 0 else "passthrough"
     LOG.info("stream started: %s (%s %s, %.1fs, %s)", ident, mode,
              content_type or Path(urlparse(url).path).suffix or "?", remaining_ms / 1000,
@@ -454,6 +535,17 @@ async def command(request):
         elif action == "volume":
             value = max(0, min(100, int(body.get("value", 0))))
             await atv.audio.set_volume(value)
+            # Our own set is the truth until something newer is read. Bump the epoch first
+            # so a read that is already in flight cannot write the old number back.
+            VOLUME_EPOCH[ident] = VOLUME_EPOCH.get(ident, 0) + 1
+            remember_volume(ident, value)
+        elif action == "volume_read":
+            # The page just opened its volume panel: answer with what the speaker says now.
+            try:
+                volume = await read_volume(ident, atv)
+            except RuntimeError as exc:
+                return web.json_response({"error": str(exc)}, status=502)
+            return web.json_response({"volume": volume})
         elif action == "seek":
             raise web.HTTPNotImplemented(text="HomePod RAOP 推流不支持可靠的进度跳转")
         elif action == "status":
@@ -497,11 +589,17 @@ async def command(request):
                 pos = 0
             volume = VOLUME.get(ident)
             if volume is None:
-                try:
-                    volume = int(atv.audio.volume)
-                except (AttributeError, TypeError, ValueError):
+                # One look so the page has a number at all. After a failure wait again
+                # before retrying: an idle speaker must not be polled every 500 ms.
+                if time.monotonic() - VOLUME_READ_AT.get(ident, 0.0) >= VOLUME_EVERY:
+                    try:
+                        volume = remember_volume(ident, int(atv.audio.volume))
+                    except (AttributeError, TypeError, ValueError) as exc:
+                        VOLUME_READ_AT[ident] = time.monotonic()
+                        LOG.debug("volume unknown: %s: %s", ident, exc)
+                        volume = -1
+                else:
                     volume = -1
-                VOLUME[ident] = volume
             if state in ("playing", "buffering"):
                 # One line per 15 s: enough to see a stall in the bridge log without spam.
                 last = LAST_STATUS_LOG.get(ident, 0.0)

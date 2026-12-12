@@ -89,6 +89,22 @@ func (s *Server) tvOutputs(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"devices": out, "now_ms": time.Now().UnixMilli(), "pairing": prompt})
 }
 
+// tvVolume answers with a speaker's real volume, read from the device instead of from a
+// heartbeat: opening the volume panel must show what the speaker is at right now, even
+// when the change was made with Siri or on the speaker itself.
+func (s *Server) tvVolume(w http.ResponseWriter, r *http.Request) {
+	if s.Cast == nil {
+		writeError(w, http.StatusNotFound, "no_cast", "这个版本没有投放功能")
+		return
+	}
+	v, err := s.Cast.Volume(r.Context(), r.PathValue("id"))
+	if err != nil {
+		writeError(w, http.StatusBadGateway, "no_volume", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"volume": v})
+}
+
 func (s *Server) tvSnapshot(w http.ResponseWriter, r *http.Request) {
 	p, ok := s.Remote.State(r.PathValue("id"), true)
 	if !ok {

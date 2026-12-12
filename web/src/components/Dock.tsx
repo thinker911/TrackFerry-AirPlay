@@ -51,21 +51,29 @@ function NowBar({ devices, navigate, wide }: { devices: Device[]; navigate: Nav;
       <SwitchOutput key={d.id} source={d.id} devices={devices} className="nowbar-btn nowbar-switch" />
       <button type="button" className="nowbar-btn" disabled={busy} onClick={() => press(d.playing ? 'pause' : 'play')} aria-label={d.playing ? '暂停' : '播放'}>{d.waiting ? <span className="spinner spinner-tiny" /> : <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d={d.playing ? 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z' : 'M8 5.2v13.6L19 12z'} /></svg>}</button>
       <button type="button" className="nowbar-btn nowbar-next" disabled={busy || (d.id === HERE && h.songs.length < 2)} onClick={() => press('next')} aria-label="下一首"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M4 6v12l8-6zM12 6v12l8-6z" /></svg></button>
-      {wide && level !== null && level >= 0 && <Level key={d.id} value={level} onSet={turn} />}
+      {wide && level !== null && level >= 0 && <Level key={d.id} value={level} onSet={turn} read={tvOf ? () => api.tvVolume(tvOf.id).then((r) => r.volume) : undefined} />}
     </div>
   );
 }
 
 /** The volume on the wide bar: sent when let go, so a drag is one change for the speaker. */
-function Level({ value, onSet }: { value: number; onSet: (v: number) => void }) {
+function Level({ value, onSet, read }: { value: number; onSet: (v: number) => void; read?: () => Promise<number> }) {
   const [v, setV] = useState(value);
   const held = useRef(false);
+  const moved = useRef(false);
   useEffect(() => { if (!held.current) setV(value); }, [value]);
-  const send = () => { held.current = false; if (v !== value) onSet(v); };
+  // Touching the slider is the same as opening the panel: ask the speaker for its real
+  // volume once, but never fight a drag that has already begun.
+  const open = () => {
+    if (!read) return;
+    moved.current = false;
+    read().then((n) => { if (!moved.current && held.current) setV(n); }, () => {});
+  };
+  const send = () => { held.current = false; if (moved.current && v !== value) onSet(v); };
   return (
     <label className="nowbar-level" title={`音量 ${v}`}>
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></svg>
-      <input type="range" min={0} max={100} value={v} aria-label="音量" onPointerDown={() => { held.current = true; }} onChange={(e) => setV(Number(e.target.value))} onPointerUp={send} onKeyUp={send} onBlur={() => { if (held.current) send(); }} />
+      <input type="range" min={0} max={100} value={v} aria-label="音量" onPointerDown={() => { held.current = true; open(); }} onChange={(e) => { moved.current = true; setV(Number(e.target.value)); }} onPointerUp={send} onKeyUp={send} onBlur={() => { if (held.current) send(); }} />
       <span className="num">{v}</span>
     </label>
   );

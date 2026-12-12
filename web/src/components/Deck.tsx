@@ -16,18 +16,30 @@ export const playModes: Record<PlayMode, { name: string; icon: ReactNode; next: 
   one: { name: '单曲循环', next: 'shuffle', icon: draw('M4.5 11.5V10A3.5 3.5 0 0 1 8 6.5h11.5M17 4l2.5 2.5L17 9M19.5 12.5V14a3.5 3.5 0 0 1-3.5 3.5H4.5M7 15l-2.5 2.5L7 20M11 10.6l1.4-.9v4.8', false) },
 };
 
-export interface Vol { value: number | null; /** While it is dragged. */ live?: (v: number) => void; set: (v: number) => void }
+export interface Vol { value: number | null; /** While it is dragged. */ live?: (v: number) => void; set: (v: number) => void;
+  /** Asks the device what its volume is right now; heartbeat values can lag behind. */
+  read?: () => Promise<number | null> }
 
 /** The same slider can stay visible on a settings page or close on the player. */
 function Volume({ vol, name, onClose }: { vol: Vol; name: string; onClose?: () => void }) {
   const [drag, setDrag] = useState<number | null>(null);
+  // What the speaker answered when this panel opened. The heartbeat can still carry the
+  // volume from before a change made with Siri or on the speaker, so the fresh read wins
+  // here until the user drags.
+  const [fresh, setFresh] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const v = drag ?? vol.value ?? 0;
+  const v = drag ?? fresh ?? vol.value ?? 0;
   const transient = !!onClose;
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => { if (transient) input.current?.focus({ preventScroll: true }); }, [transient]);
+  useEffect(() => {
+    if (!vol.read) return;
+    let live = true;
+    vol.read().then((n) => { if (live && n !== null) setFresh(n); }, () => {});
+    return () => { live = false; };
+  }, []);
   useEffect(() => {
     if (!transient) return;
     const t = setTimeout(() => close.current?.(), 5000);
@@ -45,8 +57,8 @@ function Volume({ vol, name, onClose }: { vol: Vol; name: string; onClose?: () =
   return (
     <div className={`ctl-vol${transient ? '' : ' ctl-vol-inline'}`} ref={box}>
       {onClose ? <button type="button" className="foot-btn" onClick={onClose} aria-label="收起音量">{v ? icons.volume : icons.mute}</button> : <span aria-hidden="true">{icons.volume}</span>}
-      <input ref={input} type="range" min={0} max={100} value={v} disabled={vol.value === null} style={{ '--v': `${v}%` } as React.CSSProperties} aria-label={`${name}音量`} onChange={(e) => { const n = Number(e.target.value); setDrag(n); vol.live?.(n); }} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
-      <small className="num">{vol.value === null ? '–' : v}</small>
+      <input ref={input} type="range" min={0} max={100} value={v} disabled={vol.value === null && !vol.read} style={{ '--v': `${v}%` } as React.CSSProperties} aria-label={`${name}音量`} onChange={(e) => { const n = Number(e.target.value); setFresh(null); setDrag(n); vol.live?.(n); }} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
+      <small className="num">{vol.value === null && fresh === null ? '–' : v}</small>
     </div>
   );
 }
@@ -77,7 +89,7 @@ export function Deck(h: Hands) {
         {loud && h.vol ? <Volume vol={h.vol} name={h.name} onClose={() => setLoud(false)} /> : <>
           {h.inlineVolume && h.vol ? <Volume vol={h.vol} name={h.name} /> : <span className="foot-who">{h.foot}</span>}
           <span className="foot-acts">
-            {h.vol && !h.inlineVolume && <button type="button" className="foot-btn" disabled={h.vol.value === null} onClick={() => setLoud(true)} title="音量" aria-label={`${h.name}音量 ${h.vol.value ?? ''}`}>{h.vol.value === 0 ? icons.mute : icons.volume}</button>}
+            {h.vol && !h.inlineVolume && <button type="button" className="foot-btn" disabled={h.vol.value === null && !h.vol.read} onClick={() => setLoud(true)} title="音量" aria-label={`${h.name}音量 ${h.vol.value ?? ''}`}>{h.vol.value === 0 ? icons.mute : icons.volume}</button>}
             {h.onWake && <button type="button" className="foot-btn" disabled={h.busy === 'wake'} onClick={h.onWake} title="唤醒" aria-label={`${h.name}唤醒`}>{h.busy === 'wake' ? <span className="spinner spinner-tiny" /> : icons.wake}</button>}
             {h.tail}
           </span>

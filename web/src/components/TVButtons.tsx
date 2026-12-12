@@ -56,13 +56,14 @@ export function TVButtons({ device, items, queueError, onQueue, foot, tail }: {
       }
     }
   };
+  const loud = typeof p.volume === 'number' ? p.volume : null;
   return <>
     <Deck name={device.name} state={active ? 'playing' : p.count ? 'paused' : 'idle'} waiting={p.phase === 'buffering'} busy={busy}
       off={!p.count} alone={p.count < 2} mode={p.mode} count={p.count}
       onMode={(mode) => void send({ action: 'mode', mode })} onToggle={() => void send({ action: active ? 'pause' : 'play' })}
       onPrevious={() => void send({ action: 'previous' })} onNext={() => void send({ action: 'next' })}
       onList={() => { setError(null); onQueue(); setOpen(true); }}
-      vol={typeof p.volume === 'number' ? { value: p.volume, set: (volume) => void send({ action: 'volume', volume }) } : null} foot={foot} tail={tail} />
+      vol={loud !== null || device.kind === 'airplay' ? { value: loud, read: () => api.tvVolume(device.id).then((r) => r.volume).catch(() => null), set: (volume) => void send({ action: 'volume', volume }) } : null} foot={foot} tail={tail} />
     {open && <TVQueue device={device} items={items} busy={busy} error={error ?? queueError ?? null} send={send} onClose={() => setOpen(false)} />}
     {toast}
   </>;

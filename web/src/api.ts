@@ -431,6 +431,8 @@ export const api = {
   speakerHandoffPause: (id: string, run_id: number, signal?: AbortSignal) => request<void>('POST', `/api/devices/${encodeURIComponent(id)}/handoff/pause`, { run_id }, signal),
   tvOutputs: (signal?: AbortSignal) => request<{ devices: TVOutput[]; now_ms?: number; pairing?: { id: string; name: string } | null }>('GET', '/api/tv/outputs', undefined, signal),
   tvSnapshot: (id: string, signal?: AbortSignal) => request<TVSnapshot>('GET', `/api/tv/outputs/${encodeURIComponent(id)}/snapshot`, undefined, signal),
+  /** The speaker's real volume, read from the device: heartbeat values can be stale. */
+  tvVolume: (id: string, signal?: AbortSignal) => request<{ volume: number }>('GET', `/api/tv/outputs/${encodeURIComponent(id)}/volume`, undefined, signal),
   tvCommand: (id: string, command: TVCommand, signal?: AbortSignal) => request<TVResult>('POST', `/api/tv/outputs/${encodeURIComponent(id)}/commands`, command, signal),
   tvGroupCommand: (ids: string[], command: TVCommand, signal?: AbortSignal) => request<{ commands: { device_id: string; command: TVResult }[]; start_at_ms: number }>('POST', '/api/tv/groups/commands', { ids, ...command }, signal),
   tvCommandStatus: (id: string, command: string, signal?: AbortSignal) => request<TVResult>('GET', `/api/tv/outputs/${encodeURIComponent(id)}/commands/${encodeURIComponent(command)}`, undefined, signal),

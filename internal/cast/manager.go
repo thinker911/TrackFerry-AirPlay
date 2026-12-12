@@ -430,6 +430,19 @@ func (m *Manager) SetTranscode(on bool) error {
 // TranscodeOn reports the global HomePod transcode switch.
 func (m *Manager) TranscodeOn() bool { return m.transcode.Load() }
 
+// Volume reads a speaker's real volume right now. The bridge caches the number so that
+// status reads stay cheap, which means a change made with Siri, the Home app or on the
+// speaker itself only shows up when someone asks for it explicitly.
+func (m *Manager) Volume(ctx context.Context, id string) (int, error) {
+	m.mu.Lock()
+	p := m.instances[id]
+	m.mu.Unlock()
+	if p == nil {
+		return 0, errors.New("这台设备没有在投放")
+	}
+	return p.refreshVolume(ctx)
+}
+
 // On returns the devices turned on, for the list of outputs.
 func (m *Manager) On() []Device {
 	m.mu.Lock()
