@@ -2,6 +2,7 @@ package cast
 
 import (
 	"context"
+	"fmt"
 	crand "crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -483,6 +484,10 @@ func (p *player) startAt(ctx context.Context, i int, pos time.Duration, startAtM
 			return nil
 		}
 		if err == nil && st.State == Failed {
+			// The device's own words on a second line: "放不了" alone never told anyone why.
+			if st.Err != "" {
+				return fmt.Errorf("设备放不了这首歌\n%s", st.Err)
+			}
 			return errors.New("设备放不了这首歌")
 		}
 		select {

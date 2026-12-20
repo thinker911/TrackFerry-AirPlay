@@ -39,17 +39,39 @@ const DRAW = 10 * 60_000;
 const keptAlbums = new Map<string, Album>();
 const keep = (as: Album[] | null | undefined) => as?.forEach((a) => keptAlbums.set(a.id, a));
 
+// The last few albums keep their songs: going back into one shows the list at once, and the
+// request a finger sends on touch-down is done by the time the page changes.
+const RECENT = 8;
+const recentAlbums = new Map<string, { album: Album; tracks: Track[] }>();
+const tookAlbums = new Set<string>();
+function holdAlbum(id: string, album: Album, tracks: Track[]) {
+  recentAlbums.delete(id);
+  recentAlbums.set(id, { album, tracks });
+  while (recentAlbums.size > RECENT) {
+    const first = recentAlbums.keys().next();
+    if (first.done) break;
+    recentAlbums.delete(first.value);
+  }
+}
+
 function open(a: Album, e: React.MouseEvent, navigate: Nav) {
   keptAlbums.set(a.id, a);
   e.preventDefault();
   navigate({ page: 'library', kind: 'album', id: a.id }, e.currentTarget.querySelector('img'));
 }
 
+// Asked for on touch-down, so the response is usually there before the page is.
+function prefetchAlbum(id: string) {
+  if (!id || recentAlbums.has(id) || tookAlbums.has(id)) return;
+  tookAlbums.add(id);
+  api.album(id).then((r) => holdAlbum(id, r.album, r.tracks)).catch(() => {}).finally(() => tookAlbums.delete(id));
+}
+
 function Tile({ a, navigate, big = false }: { a: Album; navigate: Nav; big?: boolean }) {
   return (
-    <a className="tile" href={`#/library/album/${a.id}`} onClick={(e) => open(a, e, navigate)}>
+    <a className="tile" href={`#/library/album/${a.id}`} onPointerDown={() => prefetchAlbum(a.id)} onClick={(e) => open(a, e, navigate)}>
       <Cover cover={a.cover} title={a.name} artist={a.artist} size={big ? 1024 : 600} />
-      <b>{a.name}</b><small>{a.artist}</small>
+      <b>{a.name}</b><small className="num">{a.tracks} 首</small>
     </a>
   );
 }
@@ -61,9 +83,9 @@ function Wall({ albums, navigate }: { albums: Album[]; navigate: Nav }) {
       {rows.map((row, r) => (
         <div key={r} className="wall-row" style={{ '--len': row.length, '--dir': r % 2 ? 'reverse' : 'normal' } as CSSProperties}>
           {[...row, ...row].map((a, i) => (
-            <a key={i} href={`#/library/album/${a.id}`} tabIndex={i < row.length ? 0 : -1} aria-hidden={i >= row.length || undefined} aria-label={`${a.name}，${a.artist}`} onClick={(e) => open(a, e, navigate)}>
+            <a key={i} href={`#/library/album/${a.id}`} tabIndex={i < row.length ? 0 : -1} aria-hidden={i >= row.length || undefined} aria-label={`${a.name}，${a.artist}，${a.tracks} 首`} onPointerDown={() => prefetchAlbum(a.id)} onClick={(e) => open(a, e, navigate)}>
               <Cover cover={a.cover} title={a.name} artist={a.artist} size={600} />
-              <span><b>{a.name}</b><small>{a.artist}</small></span>
+              <span><b>{a.name}</b><small className="num">{a.tracks} 首</small></span>
             </a>
           ))}
         </div>
@@ -363,12 +385,15 @@ function Back({ navigate }: { navigate: Nav }) {
 function AlbumPage({ id, devices, navigate }: { id: string; devices: Device[]; navigate: Nav }) {
   useEffect(() => { keepNext = true; }, []);
   const { shown, grow } = useGrow();
-  const [album, setAlbum] = useState<Album | null>(keptAlbums.get(id) ?? null);
-  const [tracks, setTracks] = useState<Track[] | null>(null);
+  const hit = recentAlbums.get(id);
+  const [album, setAlbum] = useState<Album | null>(hit?.album ?? keptAlbums.get(id) ?? null);
+  const [tracks, setTracks] = useState<Track[] | null>(hit?.tracks ?? null);
   const [error, setError] = useState<string | null>(null);
   useBackdrop(album ? songPicture({ title: album.name, artist: album.artist, cover: album.cover }) : undefined);
   useEffect(() => {
-    api.album(id).then((r) => { setAlbum(r.album); setTracks(r.tracks); }).catch((e) => setError((e as ApiError).message));
+    const held = recentAlbums.get(id);
+    if (held) { setAlbum(held.album); setTracks(held.tracks); return; }
+    api.album(id).then((r) => { holdAlbum(id, r.album, r.tracks); setAlbum(r.album); setTracks(r.tracks); }).catch((e) => setError((e as ApiError).message));
   }, [id]);
   if (!album) return <>{error ? <><Back navigate={navigate} /><Notice tone="error" title={error} /></> : <div className="boot"><span className="spinner" /></div>}</>;
   const total = tracks?.reduce((a, t) => a + t.duration_ms, 0) ?? 0;
@@ -377,12 +402,14 @@ function AlbumPage({ id, devices, navigate }: { id: string; devices: Device[]; n
     <article className="album">
       <div className="album-side">
         <Back navigate={navigate} />
-        <Cover className="hero" cover={album.cover} title={album.name} artist={album.artist} size={1024} eager />
+        <Cover className="hero" cover={album.cover} title={album.name} artist={album.artist} size={600} eager />
       </div>
       <div className="album-main">
         <h1>{album.name}</h1>
         <p className="album-by"><a href={`#/library/artist/${encodeURIComponent(album.artist)}`} onClick={(e) => { e.preventDefault(); navigate({ page: 'library', kind: 'artist', id: album.artist }); }}>{album.artist}</a><span className="num">{album.tracks} 首{total > 0 && `，${Math.round(total / 60000)} 分钟`}</span><Play what={from} title={album.name} devices={devices} label="播放专辑" /></p>
         {error && <Notice tone="error" title={error} />}
+        {!tracks && !error && <ol className="sk-list" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <li key={i}><span className="sk sk-no" /><span className="sk sk-name" /><span className="sk sk-len" /></li>)}</ol>}
+        {tracks && tracks.length === 0 && <p className="muted">这张专辑里暂时没有能放的歌。</p>}
         {tracks && <Tracks tracks={tracks.slice(0, shown)} from={from} devices={devices} numbered navigate={navigate} />}
         {tracks && shown < tracks.length && <More onMore={grow} />}
       </div>

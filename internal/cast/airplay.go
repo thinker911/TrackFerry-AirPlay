@@ -155,6 +155,7 @@ func (r *airPlayRenderer) Status(ctx context.Context) (Status, error) {
 		Position int64  `json:"position_ms"`
 		Duration int64  `json:"duration_ms"`
 		Volume   int    `json:"volume"`
+		Error    string `json:"error"`
 	}
 	if err := r.call(ctx, "status", nil, &s); err != nil {
 		return Status{}, err
@@ -169,7 +170,7 @@ func (r *airPlayRenderer) Status(ctx context.Context) (Status, error) {
 	if state == "paused" {
 		state = Paused
 	}
-	return Status{State: state, Position: time.Duration(s.Position) * time.Millisecond, Duration: time.Duration(s.Duration) * time.Millisecond, Volume: s.Volume}, nil
+	return Status{State: state, Position: time.Duration(s.Position) * time.Millisecond, Duration: time.Duration(s.Duration) * time.Millisecond, Volume: s.Volume, Err: s.Error}, nil
 }
 func (r *airPlayRenderer) Close() {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)

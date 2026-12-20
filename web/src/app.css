@@ -8,7 +8,7 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html { background: #0d1417; -webkit-text-size-adjust: 100%; scrollbar-color: rgb(246 243 236 / .25) transparent; }
+html { background: #0d1417; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; scrollbar-color: rgb(246 243 236 / .25) transparent; }
 body { margin: 0; color: var(--ink); font: 400 15px/1.6 var(--sans); font-feature-settings: 'tnum' 0; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
@@ -119,6 +119,8 @@ small { font-size: 13px; }
 .menu-head { padding: 7px 12px 6px; font-size: 13px; color: var(--ink3); white-space: nowrap; }
 .menu button { display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 11px 12px; text-align: left; border-radius: 6px; white-space: nowrap; transition: background .15s; } .menu button svg { color: var(--ink2); flex: none; } .menu button:hover, .menu button:focus-visible { background: rgb(246 243 236 / .13); } .menu button:hover svg { color: var(--stone); } .menu-empty { padding: 10px 12px; color: var(--ink3); white-space: nowrap; }
 .play-state { position: fixed; z-index: 200; border: 0; font: inherit; text-align: left; cursor: pointer; left: 50%; bottom: 34px; transform: translateX(-50%); padding: 13px 24px; border-radius: 6px; background: var(--ink); color: #10181b; font-weight: 520; width: max-content; max-width: calc(100vw - 32px); text-shadow: none; animation: rise .5s var(--out); } .play-state.bad { background: #ffd9cf; color: #6b1b0c; }
+.play-state.many { white-space: pre-line; text-align: center; line-height: 1.5; }
+.play-state.many span { display: block; }
 
 /* ---- library ---- */
 .at-library .content { padding-inline: 0; overflow-x: clip; } .library > :not(.wall), .album, .artist { padding-inline: var(--gut); }
@@ -924,7 +926,8 @@ button.quality { cursor: pointer; } button.quality:hover { color: var(--ink2); b
   .deskbar .nowbar b, .deskbar .nowbar small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; } .deskbar .nowbar b { font-size: 15px; } .deskbar .nowbar small { font-size: 12px; color: var(--ink2); }
   .deskbar .nowbar-btn { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; } .deskbar .nowbar-btn:hover:not(:disabled) { background: rgb(246 243 236 / .08); }
   .deskbar .nowbar-btn:disabled { opacity: .32; cursor: default; }
-  .nowbar-level { flex: none; display: flex; align-items: center; gap: 8px; margin-left: 6px; color: var(--ink2); } .nowbar-level input { width: 110px; accent-color: var(--ink); cursor: pointer; } .nowbar-level .num { width: 2.2em; font-size: 12px; text-align: right; }
+  .nowbar-level { flex: none; display: flex; align-items: center; gap: 8px; margin-left: 6px; color: var(--ink2); -webkit-user-select: none; user-select: none; }
+.nowbar-level input:focus-visible { outline: none; } .nowbar-level input { width: 110px; accent-color: var(--ink); cursor: pointer; } .nowbar-level .num { width: 2.2em; font-size: 12px; text-align: right; }
 }
 @media (min-width: 761px) and (max-width: 900px) { .nowbar-level input { width: 72px; } }
 .sleep-clock { margin: 0 0 14px; color: var(--ink2); font-size: 13.5px; line-height: 1.6; } .sleep-clock b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -968,3 +971,26 @@ button.quality { cursor: pointer; } button.quality:hover { color: var(--ink2); b
 .measure-list b { font-weight: 600; }
 .measure-list span { color: var(--ink2); font-variant-numeric: tabular-nums; }
 
+
+/* ---- album page: where the songs are while they are still coming ---- */
+.sk-list { display: grid; gap: 2px; margin-top: 4px; }
+.sk-list li { display: grid; grid-template-columns: 26px minmax(0, 1fr) 52px; align-items: center; gap: 14px; min-height: 62px; }
+.sk { height: 13px; border-radius: 4px; background: rgb(246 243 236 / .09); animation: skPulse 1.6s ease-in-out infinite; }
+.sk-no { width: 18px; justify-self: center; }
+.sk-name { width: min(62%, 300px); }
+.sk-len { width: 42px; justify-self: end; }
+@keyframes skPulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+
+/* ---- the volume of a speaker on a phone: a vertical slider over the bar ---- */
+.nowbar-loud { position: relative; flex: none; display: grid; place-items: center; }
+.nowbar-vol.on { color: var(--stone); }
+.vlevel { position: absolute; right: -9px; bottom: calc(100% + 10px); z-index: 6; width: 62px; height: 236px; border-radius: 31px;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 13px 0 11px;
+  background: rgb(14 22 26 / .92); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: 0 18px 44px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(255 255 255 / .1); animation: pop .26s var(--out); }
+.vlevel .num { font-size: 15px; line-height: 1; }
+.vlevel-rail { position: relative; flex: 1; width: 100%; margin: 8px 0; }
+.vlevel-rail input { position: absolute; left: 50%; top: 50%; width: 132px; height: 26px; margin: 0;
+  transform: translate(-50%, -50%) rotate(-90deg); accent-color: var(--stone); background: none; cursor: pointer; }
+.vlevel-rail input:focus-visible { outline: none; }
+.vlevel-spk { color: var(--ink2); display: grid; place-items: center; }

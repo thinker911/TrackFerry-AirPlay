@@ -56,7 +56,60 @@ function NowBar({ devices, navigate, wide }: { devices: Device[]; navigate: Nav;
       <SwitchOutput key={at.id} source={at.id} devices={devices} className="nowbar-btn nowbar-switch" />
       <button type="button" className="nowbar-btn" disabled={busy || idle} onClick={() => press(at.playing ? 'pause' : 'play')} aria-label={at.playing ? '暂停' : '播放'}>{at.waiting ? <span className="spinner spinner-tiny" /> : <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d={at.playing ? 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z' : 'M8 5.2v13.6L19 12z'} /></svg>}</button>
       <button type="button" className="nowbar-btn nowbar-next" disabled={busy || idle || (at.id === HERE && h.songs.length < 2)} onClick={() => press('next')} aria-label="下一首"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M4 6v12l8-6zM12 6v12l8-6z" /></svg></button>
+      {!wide && !tvOf && level !== null && level >= 0 && <VerticalLevel key={at.id} value={level} onSet={turn} name={at.name} />}
       {wide && level !== null && level >= 0 && <Level key={at.id} value={level} onSet={turn} read={tvOf ? () => api.tvVolume(tvOf.id).then((r) => r.volume) : undefined} />}
+    </div>
+  );
+}
+
+/** A speaker's own word for how loud it is: none, a little, a lot. */
+const volPath = (v: number) => v === 0
+  ? 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5'
+  : v < 50
+    ? 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6'
+    : 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11';
+const volIcon = (v: number) => <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={volPath(v)} /></svg>;
+
+/** The volume of a phone's speaker: a vertical slider over the bar, one command on release. */
+function VerticalLevel({ value, onSet, name }: { value: number; onSet: (v: number) => void; name: string }) {
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState(value);
+  const held = useRef(false);
+  const moved = useRef(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (!held.current) setV(value); }, [value]);
+  // A tap anywhere else, or Escape, puts it away.
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    addEventListener('pointerdown', off);
+    addEventListener('keydown', off);
+    return () => { removeEventListener('pointerdown', off); removeEventListener('keydown', off); };
+  }, [open]);
+  // Held still for a while: it must not keep covering the songs.
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => setOpen(false), 5000);
+    return () => clearTimeout(t);
+  }, [open, v]);
+  const send = () => { held.current = false; if (moved.current && v !== value) onSet(v); };
+  return (
+    <div className="nowbar-loud" ref={box}>
+      <button type="button" className={`nowbar-btn nowbar-vol${open ? ' on' : ''}`} onClick={() => setOpen((o) => !o)} title="音量" aria-label={`${name}音量 ${v}`} aria-expanded={open}>{volIcon(v)}</button>
+      {open && (
+        <div className="vlevel" role="group" aria-label={`${name}音量`}>
+          <span className="num">{v}</span>
+          <span className="vlevel-rail">
+            <input type="range" min={0} max={100} value={v} aria-label={`${name}音量`} aria-orientation="vertical"
+              onPointerDown={() => { held.current = true; moved.current = false; }}
+              onChange={(e) => { moved.current = true; setV(Number(e.target.value)); }}
+              onPointerUp={send} onKeyUp={send} onBlur={() => { if (held.current) send(); }} />
+          </span>
+          <span className="vlevel-spk" aria-hidden="true">{volIcon(v)}</span>
+        </div>
+      )}
     </div>
   );
 }

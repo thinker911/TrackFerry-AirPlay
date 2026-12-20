@@ -253,12 +253,17 @@ async def scan_devices(force: bool = False) -> list[dict]:
             # hanging off that key — instead of listing one HomePod twice.
             old = next((i for i, seen in DEVICES.items() if i != ident and is_same_device(seen, config)), "")
             if old:
+                # Same speaker, new address: the session still points at the old one.
+                if getattr(DEVICES.get(old), "address", None) not in (None, getattr(config, "address", None)):
+                    drop_session(old, "address moved")
                 DEVICES[old] = config
                 DEVICE_SEEN[old] = time.monotonic()
                 DEVICES.pop(ident, None)
                 DEVICE_SEEN.pop(ident, None)
                 found += 1
                 continue
+            if getattr(DEVICES.get(ident), "address", None) not in (None, getattr(config, "address", None)):
+                drop_session(ident, "address moved")
             DEVICES[ident] = config
             DEVICE_SEEN[ident] = time.monotonic()
             found += 1
@@ -414,6 +419,21 @@ async def stream_audio(atv, url: str, content_type: str, metadata: MediaMetadata
                 await process.wait()
 
 
+def drop_session(ident: str, why: str) -> None:
+    """Forget a dead pyatv connection so the next load dials again.
+
+    pyatv keeps its sockets inside the session object; once the speaker sleeps,
+    changes address or reboots, every stream on that object fails. Reusing it turned
+    one bad connection into "every song fails until the container restarts".
+    """
+    atv = SESSIONS.pop(ident, None)
+    if atv is None:
+        return
+    LOG.info("drop session %s: %s", ident, why)
+    with contextlib.suppress(Exception):
+        atv.close()
+
+
 async def stop_stream(ident: str):
     stop_volume_follow(ident)
     task = STREAMS.pop(ident, None)
@@ -425,6 +445,15 @@ async def stop_stream(ident: str):
     STREAM_STARTED_AT.pop(ident, None)
     STREAM_OFFSET_MS.pop(ident, None)
     PAUSED_MS.pop(ident, None)
+
+
+def stream_error_text(ident: str) -> str:
+    """One readable line for the page: the exception's first line, not a traceback."""
+    raw = (STREAM_ERRORS.get(ident) or "").strip()
+    if not raw:
+        return ""
+    line = raw.splitlines()[0].strip()
+    return line if len(line) <= 160 else line[:157] + "..."
 
 
 def position_ms(ident: str) -> int:
@@ -503,11 +532,13 @@ async def begin_stream(ident, atv, body):
             STREAM_ERRORS[ident] = "stream did not end before its expected duration"
             STREAM_STATES[ident] = "error"
             STREAM_STARTED_AT.pop(ident, None)
+            drop_session(ident, "stream watchdog fired")
             LOG.warning("stream watchdog fired: %s", ident)
         except Exception as exc:
             STREAM_ERRORS[ident] = str(exc)
             STREAM_STATES[ident] = "error"
             STREAM_STARTED_AT.pop(ident, None)
+            drop_session(ident, f"stream failed: {exc}")
             LOG.warning("stream failed: %s: %s", ident, exc, exc_info=True)
             raise
         finally:
@@ -637,12 +668,15 @@ async def command(request):
                 if time.monotonic() - last >= 15:
                     LAST_STATUS_LOG[ident] = time.monotonic()
                     LOG.info("status %s: %s %.1fs/%.1fs", ident, state, pos / 1000, duration_ms / 1000)
-            return web.json_response({
+            payload = {
                 "state": state,
                 "position_ms": pos,
                 "duration_ms": duration_ms,
                 "volume": volume,
-            })
+            }
+            if state == "error":
+                payload["error"] = stream_error_text(ident)
+            return web.json_response(payload)
         else:
             raise web.HTTPNotFound(text="Unknown action")
         return web.json_response({"ok": True})

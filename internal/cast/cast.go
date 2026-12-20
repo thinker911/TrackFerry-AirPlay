@@ -45,6 +45,7 @@ type Status struct {
 	Duration time.Duration // 0 when the device does not say
 	Volume   int           // 0–100; -1 when it does not say
 	URL      string        // what it has loaded, when it says
+	Err      string        // why it gave up, when the device says (one line)
 }
 
 // Renderer is one device that can be told to play an address.

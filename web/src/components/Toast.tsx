@@ -11,5 +11,7 @@ export function useToast(): [React.ReactNode, (s: Said | null) => void] {
     const t = setTimeout(() => setState(null), state.tone === 'bad' ? 12000 : 3500);
     return () => clearTimeout(t);
   }, [state]);
-  return [state && createPortal(<button type="button" className={`play-state ${state.tone}`} title="点一下关闭" onClick={() => { if (state.tone !== 'busy') setState(null); }}><span role={state.tone === 'bad' ? 'alert' : 'status'}>{state.text}</span></button>, document.body), setState];
+  // A device's own words come on a second line: those are set centred, the short ones stay left.
+  const many = !!state && state.text.includes('\n');
+  return [state && createPortal(<button type="button" className={`play-state ${state.tone}${many ? ' many' : ''}`} title="点一下关闭" onClick={() => { if (state.tone !== 'busy') setState(null); }}><span role={state.tone === 'bad' ? 'alert' : 'status'}>{state.text}</span></button>, document.body), setState];
 }
