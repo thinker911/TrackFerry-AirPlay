@@ -42,7 +42,24 @@ function NowBar({ devices, navigate, wide }: { devices: Device[]; navigate: Nav;
     setBusy(false);
   };
   const tvOf = televisions.find((item) => item.id === tvID(at.id));
-  const level = at.id === HERE ? (h.canVolume ? h.volume : null) : tvOf ? tvOf.playback.volume ?? null : onDeck(flows, at.id)?.player?.volume ?? null;
+  // A speaker that will not say how loud it is still takes a volume: the panel opens at 100 and the
+  // first drag sends a real command, after which the bridge remembers the number. A television has
+  // none of this, and a phone keeps its own volume keys.
+  const heard = at.id === HERE || tvOf ? null : onDeck(flows, at.id)?.player?.volume ?? null;
+  const level = at.id === HERE ? (h.canVolume ? h.volume : null) : tvOf ? tvOf.playback.volume ?? null : typeof heard === 'number' && heard >= 0 ? heard : 100;
+  // The icon row must not move when the volume arrives: one day a stale copy of the switch icon
+  // stayed painted beside itself on a phone's GPU. The slot is always there, and for the moment
+  // the layout does change the bar stops reading what is behind it (see app.css).
+  const key = `${at.id}|${level === null ? 'off' : 'on'}`;
+  const painted = useRef('');
+  useEffect(() => {
+    if (painted.current === key) return;
+    painted.current = key;
+    const html = document.documentElement;
+    html.classList.add('bar-redraw');
+    const t = window.setTimeout(() => html.classList.remove('bar-redraw'), 160);
+    return () => clearTimeout(t);
+  }, [key]);
   const turn = (v: number) => {
     if (at.id === HERE) here.volume(v);
     else if (tvOf) commandTV(tvOf.id, { action: 'volume', volume: v, revision: tvOf.playback.revision, entry: tvOf.playback.entry }).catch(() => {});
@@ -56,7 +73,7 @@ function NowBar({ devices, navigate, wide }: { devices: Device[]; navigate: Nav;
       <SwitchOutput key={at.id} source={at.id} devices={devices} className="nowbar-btn nowbar-switch" />
       <button type="button" className="nowbar-btn" disabled={busy || idle} onClick={() => press(at.playing ? 'pause' : 'play')} aria-label={at.playing ? '暂停' : '播放'}>{at.waiting ? <span className="spinner spinner-tiny" /> : <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d={at.playing ? 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z' : 'M8 5.2v13.6L19 12z'} /></svg>}</button>
       <button type="button" className="nowbar-btn nowbar-next" disabled={busy || idle || (at.id === HERE && h.songs.length < 2)} onClick={() => press('next')} aria-label="下一首"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M4 6v12l8-6zM12 6v12l8-6z" /></svg></button>
-      {!wide && !tvOf && level !== null && level >= 0 && <VerticalLevel key={at.id} value={level} onSet={turn} name={at.name} />}
+      {!wide && !tvOf && (level === null || level >= 0) && <VerticalLevel key={at.id} value={level ?? 100} onSet={turn} name={at.name} muted={level === null} />}
       {wide && level !== null && level >= 0 && <Level key={at.id} value={level} onSet={turn} read={tvOf ? () => api.tvVolume(tvOf.id).then((r) => r.volume) : undefined} />}
     </div>
   );
@@ -71,7 +88,7 @@ const volPath = (v: number) => v === 0
 const volIcon = (v: number) => <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={volPath(v)} /></svg>;
 
 /** The volume of a phone's speaker: a vertical slider over the bar, one command on release. */
-function VerticalLevel({ value, onSet, name }: { value: number; onSet: (v: number) => void; name: string }) {
+function VerticalLevel({ value, onSet, name, muted = false }: { value: number; onSet: (v: number) => void; name: string; muted?: boolean }) {
   const [open, setOpen] = useState(false);
   const [v, setV] = useState(value);
   const held = useRef(false);
@@ -96,7 +113,7 @@ function VerticalLevel({ value, onSet, name }: { value: number; onSet: (v: numbe
   }, [open, v]);
   const send = () => { held.current = false; if (moved.current && v !== value) onSet(v); };
   return (
-    <div className="nowbar-loud" ref={box}>
+    <div className={`nowbar-loud${muted ? ' is-off' : ''}`} ref={box}>
       <button type="button" className={`nowbar-btn nowbar-vol${open ? ' on' : ''}`} onClick={() => setOpen((o) => !o)} title="音量" aria-label={`${name}音量 ${v}`} aria-expanded={open}>{volIcon(v)}</button>
       {open && (
         <div className="vlevel" role="group" aria-label={`${name}音量`}>

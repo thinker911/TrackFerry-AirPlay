@@ -99,14 +99,17 @@ function Wall({ albums, navigate }: { albums: Album[]; navigate: Nav }) {
 function Tracks({ tracks, from, devices, numbered = false, showAlbum = false, paged = false, navigate }: { tracks: Track[]; from: ListPlayback; devices: Device[]; numbered?: boolean; paged?: boolean; showAlbum?: boolean; navigate: Nav }) {
   const on = useOnNow(devices);
   return (
-    <ol className={`tracks ${paged ? 'paged' : ''}`}>
+    <ol className={`tracks ${paged ? 'paged' : ''}${numbered ? ' numbered' : ''}`}>
       {tracks.map((t, i) => {
         const what = { ...from, start: t.id };
         return (
           <li key={t.id} className={on.has(t.id) ? 'on-now' : undefined} aria-current={on.has(t.id) || undefined}>
             <span className="track-lead">
-              {numbered ? <span className="num track-no">{i + 1}</span> : <Cover cover={t.cover} title={t.title} artist={t.artist} />}
-              <Play what={what} title={t.title} devices={devices} />
+              {numbered && <span className="num track-no">{i + 1}</span>}
+              <span className="lead-art">
+                <Cover cover={t.cover} title={t.title} artist={t.artist} />
+                <Play what={what} title={t.title} devices={devices} fill={numbered} />
+              </span>
             </span>
             <span className="track-name">
               <b>{on.get(t.id) && <em className="eq" aria-hidden="true"><u /><u /><u /></em>}{t.title}</b>

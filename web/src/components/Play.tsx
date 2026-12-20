@@ -15,7 +15,8 @@ export function PlaybackTarget({ devices, group = false }: { devices: Device[]; 
   return <SpeakerChip devices={devices} value={target} onChange={setTarget} title="播放到" showTitle televisions group={group} />;
 }
 
-export function Play({ what, title, devices, label }: { what: Playback; title: string; devices: Device[]; label?: string }) {
+// `fill` puts the button over the whole of a poster, so tapping anywhere on a song's cover plays it.
+export function Play({ what, title, devices, label, fill = false }: { what: Playback; title: string; devices: Device[]; label?: string; fill?: boolean }) {
   const [target] = useTarget(devices);
   const [busy, setBusy] = useState(false);
   const [toast, say] = useToast();
@@ -32,8 +33,8 @@ export function Play({ what, title, devices, label }: { what: Playback; title: s
       setBusy(false);
     }
   };
-  return <span className={`play ${label ? 'play-label' : ''}`}>
-    <button type="button" className={label ? 'btn btn-small' : 'play-btn'} disabled={busy} aria-label={`播放${title}，${output}`} title={`播放到${output}`} onClick={play}>
+  return <span className={`play ${label ? 'play-label' : ''}${fill ? ' play-fill' : ''}`}>
+    <button type="button" className={label ? 'btn btn-small' : fill ? 'play-poster' : 'play-btn'} disabled={busy} aria-label={`播放${title}，${output}`} title={`播放到${output}`} onClick={play}>
       {busy ? <span className="spinner spinner-tiny" /> : <svg viewBox="0 0 12 14" width="11" height="13" aria-hidden="true"><path d="M1 1l10 6-10 6z" fill="currentColor" /></svg>}
       {label}
     </button>
