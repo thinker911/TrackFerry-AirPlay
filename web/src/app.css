@@ -981,36 +981,13 @@ button.quality { cursor: pointer; } button.quality:hover { color: var(--ink2); b
 .sk-len { width: 42px; justify-self: end; }
 @keyframes skPulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 
-/* ---- the volume of a speaker on a phone: a vertical slider over the bar ---- */
-.nowbar-loud { position: relative; flex: none; display: grid; place-items: center; }
-.nowbar-vol.on { color: var(--stone); }
-.vlevel { position: absolute; right: -9px; bottom: calc(100% + 10px); z-index: 6; width: 62px; height: 236px; border-radius: 31px;
-  display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 13px 0 11px;
-  background: rgb(14 22 26 / .92); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
-  box-shadow: 0 18px 44px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(255 255 255 / .1); animation: pop .26s var(--out); }
-.vlevel .num { font-size: 15px; line-height: 1; }
-.vlevel-rail { position: relative; flex: 1; width: 100%; margin: 8px 0; }
-.vlevel-rail input { position: absolute; left: 50%; top: 50%; width: 132px; height: 26px; margin: 0;
-  transform: translate(-50%, -50%) rotate(-90deg); accent-color: var(--stone); background: none; cursor: pointer; }
-.vlevel-rail input:focus-visible { outline: none; }
-.vlevel-spk { color: var(--ink2); display: grid; place-items: center; }
-
 /* ---- 1.1.19 ---- */
-/* The volume panel is the same glass as the bar it comes out of. */
-.vlevel { background: linear-gradient(180deg, rgb(255 255 255 / .1), rgb(255 255 255 / .03) 45%, rgb(255 255 255 / .06)), rgb(12 20 24 / .42);
-  box-shadow: 0 18px 44px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(255 255 255 / .16); }
-/* A speaker that will not say how loud it is keeps its slot: an empty one must not move the icons. */
-.nowbar-loud.is-off { visibility: hidden; pointer-events: none; }
-/* For the instant the row is re-laid out the bar stops reading what is behind it, so no dead copy
-   of an icon stays painted beside itself. */
-html.bar-redraw .dock .dock-glass.nowbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(14 22 26 / .55); }
-
 /* An album's rows: number, poster, then the name — the poster itself plays. */
 .lead-art { position: relative; width: 48px; height: 48px; display: grid; place-items: center; }
 .lead-art .cover { width: 48px; }
 .tracks.numbered li { grid-template-columns: auto minmax(0, 1fr) auto 36px 46px 36px; }
 .tracks.numbered .track-lead { width: auto; display: flex; align-items: center; gap: 10px; }
-.tracks.numbered .track-no { display: block; visibility: visible; min-width: 24px; text-align: right; font-size: 15px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.tracks.numbered .track-no { display: block; visibility: visible; min-width: 24px; text-align: center; font-size: 15px; color: var(--ink3); font-variant-numeric: tabular-nums; }
 .play-fill { position: absolute; inset: 0; opacity: 0; transition: opacity .2s; justify-content: center; }
 .tracks li:hover .play-fill, .tracks li:focus-within .play-fill { opacity: 1; }
 .play-poster { width: 100%; height: 100%; border: 0; padding: 0; background: none; color: #fff; display: grid; place-items: center; }
