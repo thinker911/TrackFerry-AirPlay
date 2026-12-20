@@ -1,5 +1,5 @@
 import { lookFor } from './Search';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, useCallback, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { api, ApiError, type Album, type Artist, type Device, type FeiniuInfo, type LibraryStatus, type Missing, type Playlist, type Shelf, type Track } from '../api';
 import { useOnNow } from '../onNow';
@@ -40,13 +40,15 @@ const keptAlbums = new Map<string, Album>();
 const keep = (as: Album[] | null | undefined) => as?.forEach((a) => keptAlbums.set(a.id, a));
 
 // The last few albums keep their songs: going back into one shows the list at once, and the
-// request a finger sends on touch-down is done by the time the page changes.
+// request a finger sends on touch-down is done by the time the page changes. Fifty rows are
+// enough to fill a phone, so that is what a look-ahead asks for; the rest follows the finger.
 const RECENT = 8;
-const recentAlbums = new Map<string, { album: Album; tracks: Track[] }>();
+const ALBUM_PAGE = 50;
+const recentAlbums = new Map<string, { album: Album; tracks: Track[]; total: number; ms: number }>();
 const tookAlbums = new Set<string>();
-function holdAlbum(id: string, album: Album, tracks: Track[]) {
+function holdAlbum(id: string, album: Album, tracks: Track[], total: number, ms: number) {
   recentAlbums.delete(id);
-  recentAlbums.set(id, { album, tracks });
+  recentAlbums.set(id, { album, tracks, total, ms });
   while (recentAlbums.size > RECENT) {
     const first = recentAlbums.keys().next();
     if (first.done) break;
@@ -64,7 +66,7 @@ function open(a: Album, e: React.MouseEvent, navigate: Nav) {
 function prefetchAlbum(id: string) {
   if (!id || recentAlbums.has(id) || tookAlbums.has(id)) return;
   tookAlbums.add(id);
-  api.album(id).then((r) => holdAlbum(id, r.album, r.tracks)).catch(() => {}).finally(() => tookAlbums.delete(id));
+  api.album(id, 0, ALBUM_PAGE).then((r) => holdAlbum(id, r.album, r.tracks, r.total ?? r.album.tracks, r.ms ?? 0)).catch(() => {}).finally(() => tookAlbums.delete(id));
 }
 
 function Tile({ a, navigate, big = false }: { a: Album; navigate: Nav; big?: boolean }) {
@@ -384,20 +386,45 @@ function Back({ navigate }: { navigate: Nav }) {
 
 function AlbumPage({ id, devices, navigate }: { id: string; devices: Device[]; navigate: Nav }) {
   useEffect(() => { keepNext = true; }, []);
-  const { shown, grow } = useGrow();
   const hit = recentAlbums.get(id);
   const [album, setAlbum] = useState<Album | null>(hit?.album ?? keptAlbums.get(id) ?? null);
   const [tracks, setTracks] = useState<Track[] | null>(hit?.tracks ?? null);
+  const [total, setTotal] = useState(hit?.total ?? 0);
+  const [ms, setMs] = useState(hit?.ms ?? 0);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useBackdrop(album ? songPicture({ title: album.name, artist: album.artist, cover: album.cover }) : undefined);
+  // Fifty songs at a time: the first page arrives while the cover is still loading, and each
+  // further page is asked for by the end of the list coming into sight. `asking` keeps the
+  // watching end from asking twice for one page before its answer lands.
+  const asking = useRef<number | null>(null);
+  const load = useCallback((at: number) => {
+    if (asking.current === at) return;
+    asking.current = at;
+    setBusy(true);
+    api.album(id, at, ALBUM_PAGE).then((r) => {
+      setAlbum(r.album);
+      setTotal(r.total ?? r.album.tracks);
+      setMs(r.ms ?? 0);
+      setTracks((cur) => {
+        const had = cur ?? [];
+        if (!had.length) return r.tracks;
+        const seen = new Set(had.map((t) => t.id));
+        return [...had, ...r.tracks.filter((t) => !seen.has(t.id))];
+      });
+      if (at === 0) holdAlbum(id, r.album, r.tracks, r.total ?? r.album.tracks, r.ms ?? 0);
+    }).catch((e) => setError((e as ApiError).message)).finally(() => { asking.current = null; setBusy(false); });
+  }, [id]);
   useEffect(() => {
     const held = recentAlbums.get(id);
-    if (held) { setAlbum(held.album); setTracks(held.tracks); return; }
-    api.album(id).then((r) => { holdAlbum(id, r.album, r.tracks); setAlbum(r.album); setTracks(r.tracks); }).catch((e) => setError((e as ApiError).message));
-  }, [id]);
+    setError(null);
+    if (held) { setAlbum(held.album); setTracks(held.tracks); setTotal(held.total); setMs(held.ms); return; }
+    setTracks(null); setTotal(0); setMs(0);
+    load(0);
+  }, [id, load]);
   if (!album) return <>{error ? <><Back navigate={navigate} /><Notice tone="error" title={error} /></> : <div className="boot"><span className="spinner" /></div>}</>;
-  const total = tracks?.reduce((a, t) => a + t.duration_ms, 0) ?? 0;
-  const from = { collection: { source: 'album' as const, id }, snapshot: tracks ? { list: `专辑“${album.name}”`, tracks } : undefined };
+  // Playing an album goes through its id, so the whole album plays even when only a page is on screen.
+  const from = { collection: { source: 'album' as const, id } };
   return (
     <article className="album">
       <div className="album-side">
@@ -406,12 +433,12 @@ function AlbumPage({ id, devices, navigate }: { id: string; devices: Device[]; n
       </div>
       <div className="album-main">
         <h1>{album.name}</h1>
-        <p className="album-by"><a href={`#/library/artist/${encodeURIComponent(album.artist)}`} onClick={(e) => { e.preventDefault(); navigate({ page: 'library', kind: 'artist', id: album.artist }); }}>{album.artist}</a><span className="num">{album.tracks} 首{total > 0 && `，${Math.round(total / 60000)} 分钟`}</span><Play what={from} title={album.name} devices={devices} label="播放专辑" /></p>
+        <p className="album-by"><a href={`#/library/artist/${encodeURIComponent(album.artist)}`} onClick={(e) => { e.preventDefault(); navigate({ page: 'library', kind: 'artist', id: album.artist }); }}>{album.artist}</a><span className="num">{album.tracks} 首{ms > 0 && `，${Math.round(ms / 60000)} 分钟`}</span><Play what={from} title={album.name} devices={devices} label="播放专辑" /></p>
         {error && <Notice tone="error" title={error} />}
         {!tracks && !error && <ol className="sk-list" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <li key={i}><span className="sk sk-no" /><span className="sk sk-name" /><span className="sk sk-len" /></li>)}</ol>}
-        {tracks && tracks.length === 0 && <p className="muted">这张专辑里暂时没有能放的歌。</p>}
-        {tracks && <Tracks tracks={tracks.slice(0, shown)} from={from} devices={devices} numbered navigate={navigate} />}
-        {tracks && shown < tracks.length && <More onMore={grow} />}
+        {tracks && total === 0 && <p className="muted">这张专辑里暂时没有能放的歌。</p>}
+        {tracks && <Tracks tracks={tracks} from={from} devices={devices} numbered navigate={navigate} />}
+        {tracks && tracks.length < total && <More busy={busy} onMore={() => load(tracks.length)} />}
       </div>
     </article>
   );

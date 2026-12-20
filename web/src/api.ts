@@ -481,7 +481,7 @@ export const api = {
   takeoverTest: (id: string, source: 'tone' | 'library') => request<TakeoverRun>('POST', `/api/devices/${encodeURIComponent(id)}/takeover-test`, { source }),
   library: () => request<{ library: LibraryStatus; every_minutes: number; sources: SourceHealth[]; quality?: Quality; folder?: MusicFolder; fill?: FillStatus }>('GET', '/api/library'),
   shelf: () => request<Shelf>('GET', '/api/library/shelf'),
-  album: (id: string) => request<{ album: Album; tracks: Track[] }>('GET', `/api/library/albums/${encodeURIComponent(id)}`),
+  album: (id: string, offset = 0, limit = 0) => request<{ album: Album; tracks: Track[]; total?: number; ms?: number }>('GET', `/api/library/albums/${encodeURIComponent(id)}${limit > 0 ? `?offset=${offset}&limit=${limit}` : ''}`),
   artist: (name: string) => request<{ artist?: Artist; tracks: Track[] | null }>('GET', `/api/library/artist?name=${encodeURIComponent(name)}`),
   lyrics: (id: number) => request<{ track: Track; lyrics: string; offset_ms?: number; from?: string }>('GET', `/api/library/tracks/${id}/lyrics`),
   onlineLyrics: (key: string) => request<{ lyrics: string; offset_ms?: number; from?: string }>('GET', `/api/online/lyrics?key=${encodeURIComponent(key)}`),

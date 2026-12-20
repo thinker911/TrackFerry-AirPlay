@@ -168,13 +168,36 @@ func (s *Server) libraryShelf(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, s.Library.Shelf())
 }
 
+// libraryAlbum lists one album, a page at a time: ?offset=0&limit=50 gives the first fifty and
+// total/ms of the whole, so the page shows songs and its length before every row is sent.
+// Without limit the whole album comes back, as it always did.
 func (s *Server) libraryAlbum(w http.ResponseWriter, r *http.Request) {
 	a, ts := s.Library.AlbumTracks(r.PathValue("id"))
 	if a.ID == "" {
 		writeError(w, http.StatusNotFound, "no_album", "曲库里没有这张专辑")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"album": a, "tracks": ts})
+	var ms int64
+	for _, t := range ts {
+		ms += t.DurationMS
+	}
+	off, limit := 0, len(ts)
+	if q := r.URL.Query(); q.Has("offset") || q.Has("limit") {
+		if n, err := strconv.Atoi(q.Get("offset")); err == nil && n > 0 {
+			off = n
+		}
+		if n, err := strconv.Atoi(q.Get("limit")); err == nil && n > 0 {
+			limit = n
+		}
+	}
+	if off > len(ts) {
+		off = len(ts)
+	}
+	end := off + limit
+	if end > len(ts) {
+		end = len(ts)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"album": a, "tracks": ts[off:end], "total": len(ts), "ms": ms})
 }
 
 func (s *Server) libraryArtist(w http.ResponseWriter, r *http.Request) {
